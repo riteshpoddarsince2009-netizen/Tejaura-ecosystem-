@@ -79,6 +79,20 @@ export class AgentSandboxExecutor implements DelegationSandboxExecutor {
         },
       };
     }
+    if (
+      adapter.isolationLevel !== 'mock_in_process' &&
+      !adapter.supportsOsIsolation
+    ) {
+      return {
+        ok: false,
+        error: {
+          code: 'OS_ISOLATION_REQUIRED',
+          message:
+            'The selected sandbox provider claims container isolation but does not support OS isolation.',
+          retryable: false,
+        },
+      };
+    }
 
     const { agent, tools } = this.buildAgentAndTools(params.task);
     const files = Array.isArray(params.input.files)
@@ -171,15 +185,34 @@ export class AgentSandboxExecutor implements DelegationSandboxExecutor {
     const result = outcome.job.result ?? {};
     const simulated = result.simulated === true || adapter.isolationLevel === 'mock_in_process';
     const rawTestEvidence = isRecord(result.test_evidence) ? result.test_evidence : null;
-    if (rawTestEvidence?.executed === true && rawTestEvidence.test_failed === true) {
-      return {
-        ok: false,
-        error: {
-          code: 'SANDBOX_TEST_FAILED',
-          message: `Allowlisted tests failed inside the sandbox (exit code ${String(rawTestEvidence.exit_code ?? 'unknown')}).`,
-          retryable: true,
-        },
-      };
+    if (!simulated) {
+      if (rawTestEvidence?.executed !== true) {
+        return {
+          ok: false,
+          error: {
+            code: 'SANDBOX_TEST_EVIDENCE_MISSING',
+            message:
+              'The isolated sandbox did not return executed test evidence. Engineering completion is rejected.',
+            retryable: true,
+          },
+        };
+      }
+      const exitCode = rawTestEvidence.exit_code;
+      const testFailed =
+        rawTestEvidence.test_failed === true ||
+        rawTestEvidence.timed_out === true ||
+        typeof exitCode !== 'number' ||
+        exitCode !== 0;
+      if (testFailed) {
+        return {
+          ok: false,
+          error: {
+            code: 'SANDBOX_TEST_FAILED',
+            message: `Allowlisted tests failed inside the sandbox (exit code ${String(exitCode ?? 'unknown')}).`,
+            retryable: true,
+          },
+        };
+      }
     }
     const testOutput = typeof rawTestEvidence?.output === 'string' ? rawTestEvidence.output : '';
     const noTestsRan =
@@ -198,12 +231,10 @@ export class AgentSandboxExecutor implements DelegationSandboxExecutor {
       };
     }
     const testEvidence = {
-      executed: simulated ? false : result.test_evidence !== undefined,
+      ...(isRecord(result.test_evidence) ? result.test_evidence : {}),
+      executed: simulated ? false : rawTestEvidence?.executed === true,
       simulated,
       command: testCommand,
-      ...(typeof result.test_evidence === 'object' && result.test_evidence !== null
-        ? result.test_evidence
-        : {}),
       ...(simulated
         ? {
             reason:

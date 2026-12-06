@@ -91,9 +91,7 @@ export class AirLlmModelWorker implements ModelWorkerClient {
                 : '',
           )
           .filter((item) => item.length > 0)
-      : result.healthy
-        ? [this.modelName]
-        : [];
+      : [];
 
     return {
       healthy: result.healthy,
@@ -102,7 +100,9 @@ export class AirLlmModelWorker implements ModelWorkerClient {
       endpoint: this.endpoint.base_url,
       latency_ms: result.latency_ms,
       models,
-      error: result.error,
+      error: result.error
+        ? redactSensitiveText(result.error, this.knownSecretValues).value
+        : undefined,
       checked_at: new Date().toISOString(),
     };
   }

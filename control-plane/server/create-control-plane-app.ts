@@ -2688,7 +2688,7 @@ export function createControlPlaneApp(
         res.status(500).json({
           ok: false,
           code: 'STAGE46_OVERVIEW_FAILED',
-          error: err instanceof Error ? err.message : 'Unable to load Stage 4.6 overview.',
+          error: 'Unable to load Stage 4.6 overview.',
         });
       }
     },
@@ -2698,11 +2698,19 @@ export function createControlPlaneApp(
     '/api/stage46/agents',
     requireOwnerAuth('governance:read'),
     async (_req: Request, res: Response) => {
-      res.json({
-        ok: true,
-        agents: delegationEngine.listAgents(),
-        sandbox: await delegationEngine.getSandboxCapabilities(),
-      });
+      try {
+        res.json({
+          ok: true,
+          agents: delegationEngine.listAgents(),
+          sandbox: await delegationEngine.getSandboxCapabilities(),
+        });
+      } catch {
+        res.status(500).json({
+          ok: false,
+          code: 'STAGE46_AGENTS_FAILED',
+          error: 'Unable to load Stage 4.6 agent and sandbox state.',
+        });
+      }
     },
   );
 
@@ -2918,7 +2926,7 @@ export function createControlPlaneApp(
         res.status(500).json({
           ok: false,
           code: 'DELEGATION_QUEUE_PROCESS_FAILED',
-          error: err instanceof Error ? err.message : 'Queue processing failed.',
+          error: 'Stage 4.6 queue processing failed.',
         });
       }
     },
@@ -2949,7 +2957,15 @@ export function createControlPlaneApp(
     '/api/stage46/sandbox',
     requireOwnerAuth('governance:read'),
     async (_req: Request, res: Response) => {
-      res.json({ ok: true, sandbox: await delegationEngine.getSandboxCapabilities() });
+      try {
+        res.json({ ok: true, sandbox: await delegationEngine.getSandboxCapabilities() });
+      } catch {
+        res.status(500).json({
+          ok: false,
+          code: 'STAGE46_SANDBOX_FAILED',
+          error: 'Unable to load Stage 4.6 sandbox capabilities.',
+        });
+      }
     },
   );
 
@@ -3040,6 +3056,25 @@ export function createControlPlaneApp(
       error: 'Control plane API endpoint not found.',
     });
   });
+
+  app.use(
+    (
+      err: unknown,
+      _req: Request,
+      res: Response,
+      next: (error?: unknown) => void,
+    ) => {
+      if (res.headersSent) {
+        next(err);
+        return;
+      }
+      res.status(500).json({
+        ok: false,
+        code: 'INTERNAL_CONTROL_PLANE_ERROR',
+        error: 'Internal control-plane error.',
+      });
+    },
+  );
 
   return {
     app,

@@ -212,6 +212,9 @@ Behavior:
 - Worker output and errors are redacted against known secret values.
 - If no AirLLM endpoint is configured, the model worker is `null` and the
   deterministic CEO planner is used. Planning still works; no paid API is called.
+- The Stage 4.6 CEO planner is deterministic and authoritative. The model worker
+  is available for future bounded inference but is not on the delegation decision
+  path and cannot create objectives, approve actions, or change permissions.
 - Worker health is persisted as a heartbeat and surfaced in the UI.
 - Unhealthy workers create a `WORKER_UNAVAILABLE` alert.
 
@@ -286,6 +289,11 @@ Stage 4.6 tests:
   - system watchdog and recovery
 - `agents/tests/stage46-model-worker.test.ts`
   - real `RuntimeManager` AirLLM contract against a mock worker
+- `agents/tests/stage461-audit.test.ts` and
+  `control-plane/tests/stage461-audit.test.ts`
+  - independent Stage 4.6.1 audit regressions for sandbox evidence, isolation
+    spoofing, approval bypass, QA/security verdict roll-up, cancellation,
+    recovery, redaction, and API error containment
   - secret redaction
   - bounded worker pool concurrency
   - offline worker reporting

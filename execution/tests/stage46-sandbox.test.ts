@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,6 +10,7 @@ import { ContainerSandboxAdapter } from '../index.ts';
 interface Harness {
   adapter: ContainerSandboxAdapter;
   sandboxRoot: string;
+  dockerCommand: string[];
 }
 
 async function findContainerHarness(): Promise<Harness | null> {
@@ -21,7 +23,7 @@ async function findContainerHarness(): Promise<Harness | null> {
     });
     const capabilities = await adapter.getCapabilities();
     if (capabilities.available) {
-      return { adapter, sandboxRoot };
+      return { adapter, sandboxRoot, dockerCommand };
     }
   }
   fs.rmSync(sandboxRoot, { recursive: true, force: true });
@@ -129,6 +131,100 @@ describe('TEJAURA Stage 4.6 — Real Isolated Container Execution', () => {
       assert.equal(evidence.test_failed, false);
       assert.match(String(evidence.output), /# pass 1/);
       assert.equal((result.result.network as Record<string, unknown>).blocked, true);
+    },
+  );
+
+  it(
+    'times out a long test, reports timeout evidence, and leaves no container behind',
+    { skip: skipReason },
+    async () => {
+      const taskId = `task_timeout_${Date.now()}`;
+      const ctx = context(
+        {
+          sandbox_operation: 'run_tests',
+          test_command: 'node --test',
+          files: [
+            {
+              path: 'slow.test.mjs',
+              content:
+                "import test from 'node:test';\ntest('slow', async () => { await new Promise((resolve) => setTimeout(resolve, 5000)); });\n",
+            },
+          ],
+        },
+        1_500,
+      );
+      ctx.job.task_id = taskId;
+      const result = await harness!.adapter.execute(
+        ctx,
+        new AbortController().signal,
+      );
+      assert.equal(result.ok, true);
+      if (!result.ok) return;
+      const evidence = result.result.test_evidence as Record<string, unknown>;
+      assert.equal(evidence.timed_out, true);
+      assert.equal(evidence.test_failed, true);
+      const leftovers = execFileSync(
+        harness!.dockerCommand[0]!,
+        [
+          ...harness!.dockerCommand.slice(1),
+          'ps',
+          '-a',
+          '--filter',
+          `label=tejaura.task_id=${taskId}`,
+          '--format',
+          '{{.Names}}',
+        ],
+        { encoding: 'utf8' },
+      ).trim();
+      assert.equal(leftovers, '');
+    },
+  );
+
+  it(
+    'cancels a running container, reports cancellation, and leaves no container behind',
+    { skip: skipReason },
+    async () => {
+      const taskId = `task_cancel_${Date.now()}`;
+      const ctx = context(
+        {
+          sandbox_operation: 'run_tests',
+          test_command: 'node --test',
+          files: [
+            {
+              path: 'slow.test.mjs',
+              content:
+                "import test from 'node:test';\ntest('slow', async () => { await new Promise((resolve) => setTimeout(resolve, 5000)); });\n",
+            },
+          ],
+        },
+        30_000,
+      );
+      ctx.job.task_id = taskId;
+      const controller = new AbortController();
+      const timer = setTimeout(
+        () => controller.abort(new Error('audit cancellation')),
+        500,
+      );
+      const result = await harness!.adapter.execute(ctx, controller.signal);
+      clearTimeout(timer);
+      assert.equal(result.ok, false);
+      if (!result.ok) {
+        assert.equal(result.error.code, 'EXECUTION_CANCELLED');
+      }
+      const leftovers = execFileSync(
+        harness!.dockerCommand[0]!,
+        [
+          ...harness!.dockerCommand.slice(1),
+          'ps',
+          '-a',
+          '--filter',
+          `label=tejaura.task_id=${taskId}`,
+          '--format',
+          '{{.Names}}',
+        ],
+        { encoding: 'utf8' },
+      ).trim();
+      assert.equal(leftovers, '');
     },
   );
 

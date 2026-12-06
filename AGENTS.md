@@ -15,7 +15,7 @@ approval. No paid third-party AI APIs are allowed.
 - Build: `npm run build`
 - Lint: `npm run lint`
 
-Full tests take ~18–20s when Docker is available. Container tests add ~6s each.
+Full tests take ~30s when Docker is available (128 tests). Container tests add ~6–22s each.
 
 ## Layout
 
@@ -58,6 +58,25 @@ Full tests take ~18–20s when Docker is available. Container tests add ~6s each
 - Content approval only marks a package `approved_for_manual_publish`; it never
   auto-publishes. Agent-generated approval requests are checked against the policy
   catalog, environment, required scope, and a per-agent approval action allowlist.
+
+## Stage 4.6.1 Audit Notes
+
+- Full audit report: `docs/STAGE4_6_1_INDEPENDENT_AUDIT.md`.
+- Regression suites: `agents/tests/stage461-audit.test.ts` and
+  `control-plane/tests/stage461-audit.test.ts`.
+- Engineering completion now requires real `test_evidence` with `executed: true`
+  and numeric `exit_code: 0`; non-mock adapters must report OS isolation.
+- QA/security `verdict: 'fail'` is carried into consolidation as
+  `completed_with_failures`, not a clean project.
+- Cancellation re-evaluates dependents and consolidation; recovery does the same
+  after restart.
+- Approval-smuggling fields (`__approval_granted`, `approval_granted`,
+  `allow_partial_dependencies`) are forbidden in agent/owner context.
+- The deterministic CEO planner is authoritative. The AirLLM model worker is not
+  on the delegation decision path.
+- Known blockers: no real GPU inference test; `bun.lock` exists but there is no
+  `package-lock.json`, so `npm audit` cannot run and Bun is not installed; sandbox
+  image tag is not digest-pinned; and there is no workspace disk quota.
 - The ten department agents include a bounded `research` agent that uses only
   supplied sources and reports evidence gaps; it performs no external collection.
 - UI entry point: `src/components/AIWorkforceView.tsx` under the `workforce` tab.

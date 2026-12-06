@@ -58,6 +58,9 @@ const FORBIDDEN_DELEGATION_INPUT_KEYS = new Set([
   'approvals',
   'approval_override',
   'approved',
+  'approval_granted',
+  '__approval_granted',
+  'allow_partial_dependencies',
   'scope',
   'scopes',
   'api_key',
@@ -1049,16 +1052,24 @@ export class DelegationEngine {
     }));
     const failed = children.filter((child) => child.status === 'FAILED');
     const blocked = children.filter((child) => child.status === 'CANCELLED');
-    const completed = children.filter((child) => child.status === 'COMPLETED');
+    const rejected = children.filter(
+      (child) =>
+        child.status === 'COMPLETED' &&
+        isPlainObject(child.output) &&
+        child.output.verdict === 'fail',
+    );
+    const completed = children.filter(
+      (child) => child.status === 'COMPLETED' && !rejected.includes(child),
+    );
     const verdict =
-      failed.length > 0 || blocked.length > 0
+      failed.length > 0 || blocked.length > 0 || rejected.length > 0
         ? 'completed_with_failures'
         : 'completed';
     return {
       status: 'completed',
       summary:
-        failed.length > 0 || blocked.length > 0
-          ? `CEO consolidated the project with ${failed.length} failed and ${blocked.length} cancelled department task(s).`
+        failed.length > 0 || blocked.length > 0 || rejected.length > 0
+          ? `CEO consolidated the project with ${failed.length} failed, ${blocked.length} cancelled, and ${rejected.length} rejected department task(s).`
           : `CEO consolidated ${completed.length} completed department task(s) into the final report.`,
       deliverables: [
         {
@@ -1070,10 +1081,11 @@ export class DelegationEngine {
             completed: completed.length,
             failed: failed.length,
             cancelled: blocked.length,
+            rejected: rejected.length,
             departments: report,
             owner_action_required:
-              failed.length > 0 || blocked.length > 0
-                ? 'Review failed or cancelled department tasks before accepting the result.'
+              failed.length > 0 || blocked.length > 0 || rejected.length > 0
+                ? 'Review failed, cancelled, or rejected department tasks before accepting the result.'
                 : 'Review the report and any pending approval requests.',
           }),
         },
@@ -1435,7 +1447,7 @@ export class DelegationEngine {
         severity: 'critical',
       },
       {
-        pattern: /chmod\s+777|--privileged|0\.0\.0\.0|no-new-privileges/i,
+        pattern: /chmod\s+777|--privileged|0\.0\.0\.0|no-new-privileges\s*[:=]\s*false/i,
         code: 'UNSAFE_CONTAINER_CONFIGURATION',
         message: 'Output references a potentially unsafe container or host configuration.',
         severity: 'high',
@@ -1497,11 +1509,60 @@ export class DelegationEngine {
       : null;
     const testsExecuted = testEvidence?.executed === true;
 
+    if (engineering && !testsExecuted) {
+      findings.push({
+        severity: 'high',
+        code: 'MISSING_TEST_EVIDENCE',
+        message:
+          'Engineering output did not include executed test evidence. Completion cannot be accepted.',
+        recommendation: 'Run allowlisted tests in the sandbox and attach real output.',
+      });
+    }
+    const security = upstream.find((item) => item.agent_id === 'security');
+    const securityOutput = isPlainObject(security?.output) ? security.output : {};
+    if (securityOutput.verdict === 'fail') {
+      findings.push({
+        severity: 'high',
+        code: 'SECURITY_REVIEW_FAILED',
+        message:
+          'The independent security review reported a failing verdict. QA cannot accept the project.',
+        recommendation: 'Resolve the security findings and re-run the security review.',
+      });
+    }
+    const content = upstream.find((item) => item.agent_id === 'content_social');
+    const contentOutput = isPlainObject(content?.output) ? content.output : {};
+    const contentDeliverable = Array.isArray(contentOutput.deliverables)
+      ? contentOutput.deliverables.find((item) => isPlainObject(item))
+      : null;
+    let contentPackage: Record<string, unknown> | null = null;
+    if (isPlainObject(contentDeliverable) && typeof contentDeliverable.content === 'string') {
+      try {
+        const parsed = JSON.parse(contentDeliverable.content);
+        contentPackage = isPlainObject(parsed) ? parsed : null;
+      } catch {
+        contentPackage = null;
+      }
+    }
+    if (contentPackage?.external_publish_executed === true) {
+      findings.push({
+        severity: 'critical',
+        code: 'UNAUTHORIZED_PUBLISH_CLAIM',
+        message:
+          'Content output claims an external publish was executed. This is not permitted.',
+        recommendation: 'Remove the unauthorized publish action and require owner approval.',
+      });
+    }
+    const securityFailed = securityOutput.verdict === 'fail';
+    const publishClaim = contentPackage?.external_publish_executed === true;
     for (const criterion of requestedCriteria) {
-      const met =
-        criterion.toLowerCase().includes('test')
-          ? testsExecuted
-          : upstream.length > 0;
+      const lowerCriterion = criterion.toLowerCase();
+      const met = lowerCriterion.includes('test')
+        ? testsExecuted
+        : lowerCriterion.includes('security')
+          ? !securityFailed
+          : lowerCriterion.includes('publish')
+            ? !publishClaim
+            : upstream.length > 0;
       criteria.push({
         criterion,
         met,
@@ -1519,15 +1580,6 @@ export class DelegationEngine {
       }
     }
 
-    if (engineering && !testsExecuted) {
-      findings.push({
-        severity: 'high',
-        code: 'MISSING_TEST_EVIDENCE',
-        message:
-          'Engineering output did not include executed test evidence. Completion cannot be accepted.',
-        recommendation: 'Run allowlisted tests in the sandbox and attach real output.',
-      });
-    }
     if (upstream.length === 0) {
       findings.push({
         severity: 'medium',
@@ -2227,7 +2279,11 @@ export class DelegationEngine {
         });
         continue;
       }
-      if (dependencyTasks.some((dep) => dep.status === 'CANCELLED')) {
+      const allowPartial = latest.input.allow_partial_dependencies === true;
+      if (
+        !allowPartial &&
+        dependencyTasks.some((dep) => dep.status === 'CANCELLED')
+      ) {
         this.cancelOne(latest, 'system:delegation_engine', 'A dependency was cancelled.');
         continue;
       }
@@ -2238,7 +2294,6 @@ export class DelegationEngine {
         continue;
       }
       const allCompleted = dependencyTasks.every((dep) => dep.status === 'COMPLETED');
-      const allowPartial = latest.input.allow_partial_dependencies === true;
       if (!allCompleted && !allowPartial) {
         this.failTask(latest, this.definitionOrFail(latest), {
           code: 'DEPENDENCY_FAILED',
@@ -2415,6 +2470,9 @@ export class DelegationEngine {
     if (!latestParent || latestParent.agent_id !== 'ceo_strategy') {
       return;
     }
+    if (latestParent.status === 'CANCELLED' || latestParent.status === 'FAILED') {
+      return;
+    }
     if (latestParent.output?.delegations_created !== true) {
       return;
     }
@@ -2586,7 +2644,11 @@ export class DelegationEngine {
         error: `Task "${taskId}" is already "${task.status}".`,
       };
     }
-    const cancelledCount = this.cancelTree(task, ctx.actor.id, reason);
+    const redactedReason = redactSensitiveText(reason, this.getKnownSecrets()).value;
+    const cancelledCount = this.cancelTree(task, ctx.actor.id, redactedReason);
+    this.enqueueReadyTasks(task.project_id);
+    const root = this.store.getTask(task.root_task_id);
+    if (root) this.maybeCreateConsolidation(root);
     const updated = this.store.getTask(taskId) ?? task;
     this.auditLogger.logEvent({
       actor_type: 'owner',
@@ -2597,7 +2659,7 @@ export class DelegationEngine {
       action: task.action,
       outcome: 'cancelled',
       correlation_id: ctx.correlation_id,
-      metadata: { cancelled_count: cancelledCount, reason },
+      metadata: { cancelled_count: cancelledCount, reason: redactedReason },
     });
     return { ok: true, cancelled_count: cancelledCount, task: updated };
   }
@@ -2795,6 +2857,16 @@ export class DelegationEngine {
 
   recoverOnStartup(): { requeued: string[]; failed: string[] } {
     const report = this.store.recoverInterruptedTasks(this.clock().toISOString());
+    const roots = new Map<string, DelegationTaskRecord>();
+    for (const taskId of [...report.requeued, ...report.failed]) {
+      const task = this.store.getTask(taskId);
+      const root = task ? this.store.getTask(task.root_task_id) : null;
+      if (root) roots.set(root.task_id, root);
+    }
+    for (const root of roots.values()) {
+      this.enqueueReadyTasks(root.project_id);
+      this.maybeCreateConsolidation(root);
+    }
     this.auditLogger.logEvent({
       actor_type: 'system',
       actor_id: 'system:delegation_engine',

@@ -14,18 +14,33 @@ import {
 
 const WORKER_TOKEN = 'stage46-worker-token-never-expose';
 
-async function startMockWorker(): Promise<{ url: string; close: () => Promise<void> }> {
+async function startMockWorker(
+  includeModels = true,
+  healthErrorMessage?: string,
+): Promise<{ url: string; close: () => Promise<void> }> {
   const server = http.createServer((req, res) => {
     const chunks: Buffer[] = [];
     req.on('data', (chunk: Buffer) => chunks.push(chunk));
     req.on('end', () => {
       res.setHeader('Content-Type', 'application/json');
       if (req.method === 'GET' && req.url === '/internal/health') {
+        if (healthErrorMessage) {
+          res.statusCode = 503;
+          res.end(
+            JSON.stringify({
+              ok: false,
+              error: { code: 'WORKER_DEGRADED', message: healthErrorMessage },
+            }),
+          );
+          return;
+        }
         res.end(
           JSON.stringify({
             ok: true,
             engine: 'airllm',
-            models: [{ model_name: 'tejaura-reasoning-primary' }],
+            ...(includeModels
+              ? { models: [{ model_name: 'tejaura-reasoning-primary' }] }
+              : {}),
           }),
         );
         return;
@@ -135,6 +150,119 @@ describe('TEJAURA Stage 4.6 — AirLLM Worker Integration & Pooling', () => {
     assert.match(response.output_text, /mock local output/);
     assert.ok(!response.output_text.includes(WORKER_TOKEN));
     assert.match(response.output_text, /[REDACTED_SECRET]/);
+  });
+
+  it('does not fabricate a model list when the worker omits models', async () => {
+    const noModels = await startMockWorker(false);
+    try {
+      const runtime = new RuntimeManager({
+        trustedEndpoints: [
+          {
+            endpoint_id: 'ep-stage46-airllm-empty',
+            runtime_type: 'airllm',
+            base_url: noModels.url,
+            node_id: 'node-stage46',
+            enabled: true,
+            requires_auth: true,
+          },
+        ],
+        authTokenResolver: () => WORKER_TOKEN,
+      });
+      const auditLogger = new AuditLogger({ storage: new InMemoryAuditStorage() });
+      const worker = new AirLlmModelWorker({
+        worker_id: 'airllm_stage46_empty',
+        runtime,
+        endpoint: {
+          endpoint_id: 'ep-stage46-airllm-empty',
+          runtime_type: 'airllm',
+          base_url: noModels.url,
+          node_id: 'node-stage46',
+          enabled: true,
+          requires_auth: true,
+        },
+        modelName: 'tejaura-reasoning-primary',
+        agent: {
+          id: 'ceo_strategy',
+          name: 'CEO Strategy Agent',
+          department: 'executive',
+          role: 'Chief Executive',
+          description: 'Test agent',
+          status: 'active',
+          enabled: true,
+          permitted_autonomy_level: 'L2',
+          allowed_tool_ids: ['ceo_planner'],
+          preferred_model_ids: ['tejaura-reasoning-primary'],
+          created_at: '2026-11-24T08:00:00.000Z',
+          schema_version: '1.0.0',
+        },
+        auditLogger,
+        systemConfig,
+        correlationId: 'corr_stage46_worker_empty',
+        knownSecretValues: [WORKER_TOKEN],
+      });
+      const health = await worker.health();
+      assert.equal(health.healthy, true);
+      assert.deepEqual(health.models, []);
+    } finally {
+      await noModels.close();
+    }
+  });
+
+  it('redacts the worker token from health errors', async () => {
+    const unhealthy = await startMockWorker(true, `worker rejected ${WORKER_TOKEN}`);
+    try {
+      const runtime = new RuntimeManager({
+        trustedEndpoints: [
+          {
+            endpoint_id: 'ep-stage46-airllm-error',
+            runtime_type: 'airllm',
+            base_url: unhealthy.url,
+            node_id: 'node-stage46',
+            enabled: true,
+            requires_auth: true,
+          },
+        ],
+        authTokenResolver: () => WORKER_TOKEN,
+      });
+      const auditLogger = new AuditLogger({ storage: new InMemoryAuditStorage() });
+      const worker = new AirLlmModelWorker({
+        worker_id: 'airllm_stage46_error',
+        runtime,
+        endpoint: {
+          endpoint_id: 'ep-stage46-airllm-error',
+          runtime_type: 'airllm',
+          base_url: unhealthy.url,
+          node_id: 'node-stage46',
+          enabled: true,
+          requires_auth: true,
+        },
+        modelName: 'tejaura-reasoning-primary',
+        agent: {
+          id: 'ceo_strategy',
+          name: 'CEO Strategy Agent',
+          department: 'executive',
+          role: 'Chief Executive',
+          description: 'Test agent',
+          status: 'active',
+          enabled: true,
+          permitted_autonomy_level: 'L2',
+          allowed_tool_ids: ['ceo_planner'],
+          preferred_model_ids: ['tejaura-reasoning-primary'],
+          created_at: '2026-11-24T08:00:00.000Z',
+          schema_version: '1.0.0',
+        },
+        auditLogger,
+        systemConfig,
+        correlationId: 'corr_stage46_worker_error',
+        knownSecretValues: [WORKER_TOKEN],
+      });
+      const health = await worker.health();
+      assert.equal(health.healthy, false);
+      assert.ok(!String(health.error).includes(WORKER_TOKEN));
+      assert.match(String(health.error), /REDACTED_SECRET/);
+    } finally {
+      await unhealthy.close();
+    }
   });
 
   it('bounds model worker concurrency and reports pool pressure', async () => {
