@@ -1,0 +1,208 @@
+# TEJAURA FORGE — Master Architecture Specification
+
+**Status:** Architecture specification only. TEJAURA FORGE is **not implemented** by this
+document set.
+
+**Audited baseline:** Stage 4.6 implementation at commit
+`3afebb15f5c51adf7ec356f17355d19d12313863` (`stage-4.6-multi-agent-sandbox`).
+The Stage 4.6.1 independent audit branch adds verified fixes; see
+[`../STAGE4_6_1_INDEPENDENT_AUDIT.md`](../STAGE4_6_1_INDEPENDENT_AUDIT.md).
+
+**Purpose:** Define a modular, evidence-driven, human-governed AI operating system that
+can eventually coordinate an AI-operated technology company without weakening owner
+authority, security boundaries, or truthful reporting.
+
+---
+
+## 1. What this specification is
+
+This is the target architecture for TEJAURA FORGE. It describes:
+
+- the eight intelligence systems and their common governance/orchestration layer;
+- the owner control plane and mission compiler;
+- capability-based agents and the authority model;
+- model routing, tool execution, evidence, memory, quality, and product operations;
+- the data model, event flows, security model, and implementation roadmap;
+- the gap between the working Stage 4.6 foundation and the target system.
+
+It is **not** a claim that the target exists. Existing code is the starting point, not a
+finished FORGE.
+
+### Status labels
+
+| Label | Meaning |
+|---|---|
+| **VERIFIED** | Inspected in the repository and supported by executed tests or direct runtime evidence. |
+| **IMPLEMENTED BUT NOT TESTED** | Code exists, but no adequate automated or hardware test was executed here. |
+| **PROPOSED** | Designed in this specification; not implemented. |
+| **UNVERIFIED** | Claimed or partially present, but not confirmed by code or execution. |
+| **BLOCKED** | Cannot be verified in the current environment. |
+| **NOT IMPLEMENTED** | Absent from the repository. |
+
+No status in this document should be read as production approval.
+
+---
+
+## 2. Architecture at a glance
+
+```mermaid
+flowchart TB
+  Owner[Human Owner<br/>Android browser / HTTPS] --> OCP[Owner Control Plane]
+  OCP --> GOV[Governance Kernel<br/>policy • approvals • audit • RBAC]
+  OCP --> MISSION[Mission Intelligence<br/>compiler + ambiguity gate]
+  MISSION --> GRAPH[Task Graph & Coordination]
+  GRAPH --> FACTORY[Dynamic Agent Factory]
+  FACTORY --> ROUTER[Multi-Model Intelligence Router]
+  FACTORY --> TOOLS[Tool Gateway]
+  GRAPH --> EVIDENCE[Evidence & Truth Engine]
+  GRAPH --> MEMORY[Knowledge & Memory]
+  GRAPH --> QA[Independent Quality Intelligence]
+  TOOLS --> SANDBOX[Execution Infrastructure<br/>Docker / workspace / browser]
+  ROUTER --> AIRLLM[AirLLM Worker<br/>open-weight inference]
+  ROUTER --> SECONDARY[Secondary local runtimes]
+  GRAPH --> PRODUCT[Product Factory]
+  PRODUCT --> TWIN[Digital Twin / Simulation]
+  WATCH[Watchdog & Controlled Self-Healing] --> GRAPH
+  WATCH --> OCP
+  OCP --> STOP[Emergency Stop<br/>independent of agent loop]
+  EVOLVE[Engineering & Architecture Evolution Lab] --> GRAPH
+  OPPORTUNITY[Opportunity Intelligence] --> MISSION
+  BUSINESS[Business Intelligence] --> OPPORTUNITY
+  SKILLS[Skill Genome] --> FACTORY
+  SKILLS --> TOOLS
+  GOV --> ALL[Every privileged operation]
+```
+
+The initial deployment is a **modular monolith** plus isolated workers:
+
+- one TypeScript/Node control-plane process (API, orchestration, policy, evidence,
+  memory metadata);
+- one Python AirLLM worker process per model/compute node;
+- a Docker sandbox for bounded engineering execution;
+- an optional isolated browser worker for Playwright;
+- SQLite/WAL for the first single-node deployment, with a defined PostgreSQL trigger.
+
+Separate services are introduced only for isolation, independent scaling, or independent
+lifecycle needs. See [ADRs](ARCHITECTURE_DECISION_RECORDS.md).
+
+---
+
+## 3. The eight intelligence systems
+
+| System | Primary responsibility | Target component(s) | Current status |
+|---|---|---|---|
+| **1. Opportunity Intelligence Engine** | Discover and rank opportunities with evidence and uncertainty | `opportunity-radar`, `business-intel`, `evidence-engine` | **PROPOSED**; only bounded deterministic research exists |
+| **2. Autonomous Execution Engine** | Compile, schedule, execute, recover, and audit mission work | `mission-compiler`, `task-graph`, `watchdog` | **PARTIAL**; Stage 4.6 delegation DAG is real, mission compiler is not |
+| **3. Engineering Intelligence** | Design, build, test, and evolve software in isolation | `engineering-lab`, `sandbox`, `tool-gateway` | **PARTIAL**; real container test execution exists, no full engineering agent loop |
+| **4. Design Intelligence** | Product, UI/UX, accessibility, and design-system work | `design-intel`, `artifact-store` | **PARTIAL**; deterministic design specification exists |
+| **5. Independent Quality Intelligence** | Independently verify correctness, security, performance, reliability, usefulness | `quality-intel`, `benchmark-harness` | **PARTIAL**; deterministic QA/security reviewers exist, no benchmark lab |
+| **6. Continuous Improvement and Evolution Engine** | Compare alternatives, prototype, benchmark, propose changes, run architecture tournaments | `evolution-lab`, `digital-twin`, `skill-genome` | **PROPOSED** |
+| **7. Business Intelligence** | Market, competitor, cost, revenue, and feasibility analysis with explicit uncertainty | `business-intel`, `opportunity-radar`, `evidence-engine` | **PROPOSED** |
+| **8. Knowledge and Memory Intelligence** | Preserve project, decision, failure, procedural, and semantic knowledge | `memory-service`, `evidence-engine` | **PROPOSED**; only task events and audit exist |
+
+---
+
+## 4. Design rules that do not change
+
+1. The human owner is the only `L4` authority. No agent may hold `L4`, grant permissions,
+   alter governance, or approve its own high-impact action.
+2. Every privileged operation passes through the governance kernel; no client-supplied
+   flag can create approval.
+3. Unknown actions, invalid configuration, missing evidence, missing approval, and audit
+   failure fail closed.
+4. No unrestricted terminal, browser, network egress, filesystem, or personal-account
+   access. Tools are brokered and scoped.
+5. No paid third-party AI API fallback. AirLLM is the preferred local engine, but model
+   compatibility is explicit and verified per model.
+6. The system must remain useful when models, workers, or external providers are offline.
+   Degraded mode queues or narrows work; it does not silently substitute authority.
+7. Evidence is separate from model output. A model's confidence is not evidence.
+8. Development and final verification are separated. A developer cannot approve its own
+   high-impact production change.
+9. All important actions are auditable; the emergency stop is independent of the normal
+   agent execution loop.
+10. Prefer measurable engineering over impressive claims. Mark unverified details as
+    **UNVERIFIED** or **UNKNOWN**.
+
+---
+
+## 5. Document index
+
+| Document | What it answers |
+|---|---|
+| [MASTER_ARCHITECTURE.md](MASTER_ARCHITECTURE.md) | Target layers, system boundaries, deployment topology, principles, and failure philosophy |
+| [SYSTEM_COMPONENTS.md](SYSTEM_COMPONENTS.md) | Component catalog, interfaces, dependencies, permissions, failure behavior, and extraction triggers |
+| [MISSION_AND_TASK_LIFECYCLE.md](MISSION_AND_TASK_LIFECYCLE.md) | Mission schema, compilation, ambiguity handling, task graph, retries, recovery, cancellation, and audit |
+| [AGENT_CAPABILITY_AND_PERMISSION_MODEL.md](AGENT_CAPABILITY_AND_PERMISSION_MODEL.md) | Capability Passport, twelve departments, activation, assignment, L1–L4 mapping, and delegation rules |
+| [MODEL_ROUTING_AND_COMPUTE_ARCHITECTURE.md](MODEL_ROUTING_AND_COMPUTE_ARCHITECTURE.md) | Model categories, AirLLM/ModelScope policy, routing, queueing, compatibility, and compute nodes |
+| [TOOL_GATEWAY_AND_EXECUTION_ARCHITECTURE.md](TOOL_GATEWAY_AND_EXECUTION_ARCHITECTURE.md) | Tool manifests, grants, adapters, credentials, egress, sandbox tiers, and failure handling |
+| [EVIDENCE_AND_MEMORY_ARCHITECTURE.md](EVIDENCE_AND_MEMORY_ARCHITECTURE.md) | Claim/source model, truth classes, memory categories, retrieval, validation, correction, and expiry |
+| [QUALITY_AND_BENCHMARK_FRAMEWORK.md](QUALITY_AND_BENCHMARK_FRAMEWORK.md) | Independent review, reproducible evidence, benchmarks, architecture tournaments, and release gates |
+| [SECURITY_AND_GOVERNANCE_MODEL.md](SECURITY_AND_GOVERNANCE_MODEL.md) | Authority model, threat model, prompt-injection resistance, credential handling, and emergency stop |
+| [PRODUCT_FACTORY_ARCHITECTURE.md](PRODUCT_FACTORY_ARCHITECTURE.md) | Product lifecycle, environments, per-product isolation, releases, operations, and portfolio management |
+| [DATA_MODEL_AND_EVENT_FLOWS.md](DATA_MODEL_AND_EVENT_FLOWS.md) | Entities, relationships, event envelope, event catalog, outbox, retention, and data flows |
+| [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md) | Phase 0–8 dependencies, deliverables, acceptance criteria, security gates, tests, and limitations |
+| [EXISTING_STAGE46_GAP_ANALYSIS.md](EXISTING_STAGE46_GAP_ANALYSIS.md) | What Stage 4.6 actually implements, what is tested, and what is missing for FORGE |
+| [ARCHITECTURE_DECISION_RECORDS.md](ARCHITECTURE_DECISION_RECORDS.md) | Major decisions, alternatives considered, and consequences |
+
+---
+
+## 6. Current baseline and honest limits
+
+**VERIFIED from the repository and the Stage 4.6.1 audit evidence:**
+
+- Owner authentication, CSRF/origin checks, rate limits, 64KB body caps, RBAC, policy
+  evaluation, approvals, audit, SQLite persistence, and the mobile-first React UI exist.
+- Stage 4.6 delegation DAG, ten department agents, owner cancellation, startup recovery,
+  watchdog alerts, and CEO consolidation exist.
+- Real Docker execution exists and was tested with a real container: non-root, read-only
+  root filesystem, capabilities dropped, `no-new-privileges`, `--network=none`, bounded
+  resources, allowlisted test commands, and structured test evidence.
+- AirLLM worker protocol exists and is tested against a mock worker. Physical GPU
+  inference is **BLOCKED/UNVERIFIED** in this environment.
+
+**Not present or not verified:**
+
+- Mission compiler, capability passport registry, dynamic agent factory, model category
+  router with cost/budget policy, tool gateway, evidence ledger, memory service, vector
+  retrieval, opportunity radar, product factory, digital twin, architecture tournament,
+  skill genome, independent benchmark harness, multi-owner scoping, and production
+  hardening.
+- No CI workflow is committed. No npm lockfile; `npm audit` is blocked by `ENOLOCK`.
+- Docker image is tag-pinned, not digest-pinned; no workspace disk quota; no rootless
+  sandbox; no at-rest encryption for project context.
+- The current agents are deterministic templates, not general reasoning agents.
+
+See [EXISTING_STAGE46_GAP_ANALYSIS.md](EXISTING_STAGE46_GAP_ANALYSIS.md) for the full
+evidence table.
+
+---
+
+## 7. Reading order
+
+1. [MASTER_ARCHITECTURE.md](MASTER_ARCHITECTURE.md) — target shape and boundaries.
+2. [EXISTING_STAGE46_GAP_ANALYSIS.md](EXISTING_STAGE46_GAP_ANALYSIS.md) — what already
+   exists and must be preserved.
+3. [MISSION_AND_TASK_LIFECYCLE.md](MISSION_AND_TASK_LIFECYCLE.md) and
+   [AGENT_CAPABILITY_AND_PERMISSION_MODEL.md](AGENT_CAPABILITY_AND_PERMISSION_MODEL.md)
+   — how work is compiled and who may do it.
+4. [SECURITY_AND_GOVERNANCE_MODEL.md](SECURITY_AND_GOVERNANCE_MODEL.md) — non-negotiable
+   controls.
+5. [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md) — dependency-aware execution.
+6. The remaining component documents for implementation detail.
+
+---
+
+## 8. Scope boundary
+
+This specification does **not** authorise:
+
+- rewriting Stage 4.6 code;
+- changing authentication, permissions, or production configuration;
+- deploying or merging anything;
+- adding paid API dependencies;
+- downloading model weights;
+- claiming benchmark or security results that were not executed.
+
+The next engineering action is Phase 0: baseline verification and gap closure, followed by
+Phase 1 owner-control foundation. See [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md).
