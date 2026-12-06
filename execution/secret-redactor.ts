@@ -72,40 +72,43 @@ export function redactSensitiveValue(
     return { value: '[CIRCULAR_REFERENCE]', redactedCount: 0 };
   }
   visited.add(input);
+  try {
+    let totalRedacted = 0;
 
-  let totalRedacted = 0;
-
-  if (Array.isArray(input)) {
-    const mapped = input.map((item) => {
-      const itemRes = redactSensitiveValue(
-        item,
-        knownSecrets,
-        visited,
-        depth + 1,
-      );
-      totalRedacted += itemRes.redactedCount;
-      return itemRes.value;
-    });
-    return { value: mapped, redactedCount: totalRedacted };
-  }
-
-  const out: Record<string, unknown> = {};
-  for (const [key, val] of Object.entries(input)) {
-    if (
-      SECRET_KEY_PATTERN.test(key) ||
-      key.toUpperCase() === 'TEJAURA_SECRETS_MASTER_KEY' ||
-      key.toUpperCase() === 'TEJAURA_AIRLLM_WORKER_TOKEN'
-    ) {
-      totalRedacted += 1;
-      out[key] = '[REDACTED_SECRET]';
-      continue;
+    if (Array.isArray(input)) {
+      const mapped = input.map((item) => {
+        const itemRes = redactSensitiveValue(
+          item,
+          knownSecrets,
+          visited,
+          depth + 1,
+        );
+        totalRedacted += itemRes.redactedCount;
+        return itemRes.value;
+      });
+      return { value: mapped, redactedCount: totalRedacted };
     }
-    const nested = redactSensitiveValue(val, knownSecrets, visited, depth + 1);
-    totalRedacted += nested.redactedCount;
-    out[key] = nested.value;
-  }
 
-  return { value: out, redactedCount: totalRedacted };
+    const out: Record<string, unknown> = {};
+    for (const [key, val] of Object.entries(input)) {
+      if (
+        SECRET_KEY_PATTERN.test(key) ||
+        key.toUpperCase() === 'TEJAURA_SECRETS_MASTER_KEY' ||
+        key.toUpperCase() === 'TEJAURA_AIRLLM_WORKER_TOKEN'
+      ) {
+        totalRedacted += 1;
+        out[key] = '[REDACTED_SECRET]';
+        continue;
+      }
+      const nested = redactSensitiveValue(val, knownSecrets, visited, depth + 1);
+      totalRedacted += nested.redactedCount;
+      out[key] = nested.value;
+    }
+
+    return { value: out, redactedCount: totalRedacted };
+  } finally {
+    visited.delete(input);
+  }
 }
 
 export function redactAgentError(
