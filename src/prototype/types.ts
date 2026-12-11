@@ -35,16 +35,67 @@ export interface Conversation {
   messages: PrototypeMessage[];
 }
 
+export interface ProjectEvidence {
+  label: string;
+  detail: string;
+  verified: boolean;
+}
+
+export interface ProjectTask {
+  id: string;
+  title: string;
+  status: 'Complete' | 'In progress' | 'Waiting for approval' | 'Not started';
+  owner: string;
+  evidence: string;
+}
+
+export interface ProjectDecision {
+  id: string;
+  title: string;
+  decision: string;
+  owner: string;
+  date: string;
+}
+
+export interface ProjectActivity {
+  id: string;
+  time: string;
+  title: string;
+  detail: string;
+}
+
+export interface ProjectProgress {
+  completed: number;
+  total: number;
+  label: string;
+  summary: string;
+}
+
 export interface Project {
   id: string;
   name: string;
   type: string;
   stage: string;
+  status: 'On track' | 'Needs attention' | 'Draft' | 'Approval pending';
   description: string;
   environment: string;
   updatedLabel: string;
   agents: string[];
+  progress: ProjectProgress;
+  evidence: ProjectEvidence[];
+  tasks: ProjectTask[];
+  decisions: ProjectDecision[];
+  activity: ProjectActivity[];
+  pendingApprovals?: number;
   sample: true;
+}
+
+export interface AgentTask {
+  id: string;
+  title: string;
+  status: 'Assigned' | 'Running' | 'Waiting for approval' | 'Complete';
+  project: string;
+  updatedLabel: string;
 }
 
 export interface Agent {
@@ -54,8 +105,23 @@ export interface Agent {
   role: string;
   description: string;
   status: string;
+  autonomy: 'L1' | 'L2';
+  health: 'Healthy' | 'Degraded' | 'Offline';
+  currentTask: string;
   capabilities: string[];
+  permittedCapabilities: string[];
+  assignedTasks: AgentTask[];
   sample: true;
+}
+
+export interface VaultItem {
+  id: string;
+  name: string;
+  kind: 'API key' | 'Access token' | 'Connection';
+  scope: string;
+  maskedValue: string;
+  lastRotated: string;
+  status: 'Sample record' | 'Needs rotation' | 'Not connected';
 }
 
 export interface Model {
@@ -80,4 +146,5 @@ export type Route =
   | { name: 'projects'; id?: string }
   | { name: 'agents'; id?: string; tab?: 'agents' | 'models' }
   | { name: 'approvals' }
-  | { name: 'settings' };
+  | { name: 'settings' }
+  | { name: 'vault' };

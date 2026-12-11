@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ExternalLink,
   FolderKanban,
+  KeyRound,
   LogOut,
   Menu,
   Moon,
@@ -26,6 +27,7 @@ const GROUPS: ConversationGroup[] = ['Today', 'Yesterday', 'Previous 7 days', 'O
 interface ShellProps {
   children: ReactNode;
   routeName: string;
+  routeKey: string;
   navigate: (path: string) => void;
   conversations: Conversation[];
   activeConversationId?: string;
@@ -124,7 +126,7 @@ function ConversationRow({
   return (
     <div
       className={cn(
-        'group relative flex min-h-[54px] items-stretch rounded-xl border transition-colors',
+        'tj-conversation-row group relative flex min-h-[54px] items-stretch rounded-xl border transition-colors',
         active
           ? 'border-[var(--tj-accent-border)] bg-[var(--tj-accent-soft)]'
           : 'border-transparent hover:bg-[var(--tj-surface-muted)]',
@@ -227,13 +229,25 @@ function Sidebar({
   onSignOut,
   mobile = false,
   onClose,
-}: Omit<ShellProps, 'children' | 'routeName'> & {
+}: Omit<ShellProps, 'children' | 'routeName' | 'routeKey'> & {
   mobile?: boolean;
   onClose?: () => void;
 }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const archivedCount = conversations.filter((conversation) => conversation.archived).length;
+
+  useEffect(() => {
+    const onShortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onShortcut);
+    return () => window.removeEventListener('keydown', onShortcut);
+  }, []);
 
   useEffect(() => {
     if (!moreOpen) return;
@@ -320,6 +334,7 @@ function Sidebar({
           onChange={onSearchChange}
           placeholder="Search conversations"
           label="Search conversations"
+          inputRef={searchRef}
         />
       </div>
 
@@ -453,6 +468,19 @@ function Sidebar({
                   <Settings className="h-3.5 w-3.5" aria-hidden="true" />
                   Settings
                 </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    navigate('/vault');
+                    onClose?.();
+                  }}
+                  className="tj-focus flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-xs text-[var(--tj-text)] hover:bg-[var(--tj-surface-muted)]"
+                >
+                  <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+                  Secret Vault preview
+                </button>
                 <a
                   href="/index.html"
                   role="menuitem"
@@ -570,6 +598,7 @@ function AccountMenu({
 export function Shell({
   children,
   routeName,
+  routeKey,
   navigate,
   conversations,
   activeConversationId,
@@ -592,6 +621,11 @@ export function Shell({
   const [accountOpen, setAccountOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    mainRef.current?.focus();
+  }, [routeKey]);
 
   useEffect(() => {
     if (!accountOpen) return;
@@ -654,6 +688,12 @@ export function Shell({
 
   return (
     <div className="flex h-dvh min-h-0 overflow-hidden bg-[var(--tj-canvas)] text-[var(--tj-text)]">
+      <a
+        href="#prototype-main"
+        className="tj-focus sr-only z-[60] rounded-lg bg-[var(--tj-surface)] px-4 py-3 text-sm font-medium text-[var(--tj-text)] shadow-[var(--tj-shadow)] focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+      >
+        Skip to conversation
+      </a>
       <aside className="hidden shrink-0 lg:flex" aria-label="Conversation history">
         <Sidebar
           conversations={conversations}
@@ -823,7 +863,15 @@ export function Shell({
           </div>
         </header>
 
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</main>
+        <main
+          ref={mainRef}
+          id="prototype-main"
+          tabIndex={-1}
+          aria-label="Main content"
+          className="flex min-h-0 min-w-0 flex-1 flex-col outline-none"
+        >
+          {children}
+        </main>
       </div>
     </div>
   );

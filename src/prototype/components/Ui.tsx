@@ -2,6 +2,7 @@ import {
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
   type ReactNode,
+  type RefObject,
   useEffect,
   useRef,
 } from 'react';
@@ -140,12 +141,14 @@ export function SearchField({
   placeholder = 'Search…',
   label = 'Search',
   className,
+  inputRef,
 }: {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
   label?: string;
   className?: string;
+  inputRef?: RefObject<HTMLInputElement | null>;
 }) {
   return (
     <div className={cn('relative', className)}>
@@ -154,6 +157,7 @@ export function SearchField({
         aria-hidden="true"
       />
       <input
+        ref={inputRef}
         type="search"
         value={value}
         onChange={(event) => onChange(event.target.value)}

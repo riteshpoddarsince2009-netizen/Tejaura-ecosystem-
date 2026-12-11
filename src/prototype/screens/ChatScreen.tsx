@@ -16,10 +16,12 @@ import {
   X,
 } from 'lucide-react';
 import type { ActionCard, Conversation, Project } from '../types.ts';
-import { Button, IconButton, SampleBadge, cn } from '../components/Ui.tsx';
+import { Button, EmptyState, IconButton, SampleBadge, cn } from '../components/Ui.tsx';
+import { PageHeader } from '../components/Shell.tsx';
 
 interface ChatScreenProps {
   conversation?: Conversation;
+  conversationNotFound?: boolean;
   project?: Project;
   agents: string[];
   draft: string;
@@ -33,6 +35,7 @@ interface ChatScreenProps {
   onRequestDelete: () => void;
   onOpenAction: (action: ActionCard) => void;
   onToast: (message: string) => void;
+  onBackToChat: () => void;
 }
 
 function MessageAction({ action, onOpen }: { action: ActionCard; onOpen: () => void }) {
@@ -154,6 +157,7 @@ function MessageItem({
 
 export function ChatScreen({
   conversation,
+  conversationNotFound = false,
   project,
   agents,
   draft,
@@ -167,6 +171,7 @@ export function ChatScreen({
   onRequestDelete,
   onOpenAction,
   onToast,
+  onBackToChat,
 }: ChatScreenProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
@@ -250,6 +255,28 @@ export function ChatScreen({
     setEditingTitle(false);
   }
 
+  if (conversationNotFound) {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <PageHeader
+          title="Conversation not found"
+          description="This sample route does not match a conversation in local prototype state."
+          backLabel="Chat history"
+          onBack={onBackToChat}
+          actions={<SampleBadge>Sample route</SampleBadge>}
+        />
+        <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
+          <EmptyState
+            icon={<Sparkles className="h-5 w-5" aria-hidden="true" />}
+            title="No conversation matches this route"
+            description="The conversation may have been deleted or the link may be from an older sample set."
+            action={<Button onClick={onBackToChat}>Start a new chat</Button>}
+          />
+        </div>
+      </div>
+    );
+  }
+
   if (!conversation) {
     return (
       <div className="flex min-h-0 flex-1 flex-col">
@@ -325,6 +352,7 @@ export function ChatScreen({
       <div className="shrink-0 border-b border-[var(--tj-border)] bg-[var(--tj-surface)] px-3 py-2.5 sm:px-6">
         <div className="mx-auto flex max-w-[860px] items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
+            <h1 className="sr-only">{conversation.title}</h1>
             {editingTitle ? (
               <input
                 ref={titleRef}

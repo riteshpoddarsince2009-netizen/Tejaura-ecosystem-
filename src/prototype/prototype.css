@@ -148,6 +148,24 @@ button {
   animation: tj-fade-in 140ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 
+[data-density='compact'] .tj-conversation-row {
+  min-height: 44px;
+}
+
+[data-density='compact'] .tj-conversation-row > button {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+[data-reduced-motion='true'] *,
+[data-reduced-motion='true'] *::before,
+[data-reduced-motion='true'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -157,4 +175,11 @@ button {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+[data-reduced-motion='true'] .tj-drawer,
+[data-reduced-motion='true'] .tj-message,
+[data-reduced-motion='true'] .tj-enter,
+[data-reduced-motion='true'] .tj-skeleton {
+  animation: none !important;
 }

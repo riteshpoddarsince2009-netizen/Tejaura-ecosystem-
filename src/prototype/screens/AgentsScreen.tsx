@@ -1,13 +1,25 @@
 import { useState } from 'react';
-import { ArrowLeft, Bot, Cpu, MessageSquarePlus, Sparkles } from 'lucide-react';
+import {
+  Activity,
+  ArrowLeft,
+  Bot,
+  CheckCircle2,
+  Cpu,
+  MessageSquarePlus,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
 import type { Agent, Model } from '../types.ts';
 import { Badge, Button, EmptyState, SampleBadge } from '../components/Ui.tsx';
 import { PageHeader } from '../components/Shell.tsx';
+
+type BadgeTone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger';
 
 interface AgentsScreenProps {
   agents: Agent[];
   models: Model[];
   selectedAgent?: Agent;
+  agentNotFound?: boolean;
   tab: 'agents' | 'models';
   onTabChange: (tab: 'agents' | 'models') => void;
   onOpenAgent: (id: string) => void;
@@ -15,16 +27,52 @@ interface AgentsScreenProps {
   onStartConversation: (agent: Agent) => void;
 }
 
+function healthTone(health: Agent['health']): BadgeTone {
+  if (health === 'Healthy') return 'success';
+  if (health === 'Degraded') return 'warning';
+  return 'neutral';
+}
+
+function taskTone(status: Agent['assignedTasks'][number]['status']): BadgeTone {
+  if (status === 'Complete') return 'success';
+  if (status === 'Waiting for approval') return 'warning';
+  if (status === 'Running') return 'accent';
+  return 'neutral';
+}
+
 export function AgentsScreen({
   agents,
   models,
   selectedAgent,
+  agentNotFound = false,
   tab,
   onTabChange,
   onOpenAgent,
   onBack,
   onStartConversation,
 }: AgentsScreenProps) {
+  if (agentNotFound) {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <PageHeader
+          title="Agent not found"
+          description="This sample route does not match an agent record."
+          backLabel="AI & Agents"
+          onBack={onBack}
+          actions={<SampleBadge>Sample route</SampleBadge>}
+        />
+        <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
+          <EmptyState
+            icon={<Bot className="h-5 w-5" aria-hidden="true" />}
+            title="No agent matches this route"
+            description="The prototype only includes six sample agent roles. Return to AI & Agents to choose one."
+            action={<Button onClick={onBack}>Back to AI &amp; Agents</Button>}
+          />
+        </div>
+      </div>
+    );
+  }
+
   if (selectedAgent) {
     return (
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -44,10 +92,12 @@ export function AgentsScreen({
           }
         />
         <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 lg:px-8">
-          <div className="rounded-2xl border border-[var(--tj-border)] bg-[var(--tj-surface)] p-4 sm:p-6">
+          <section className="rounded-2xl border border-[var(--tj-border)] bg-[var(--tj-surface)] p-4 sm:p-6">
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone="accent">{selectedAgent.department}</Badge>
-              <Badge tone="warning">Sample status</Badge>
+              <Badge tone="neutral">Autonomy {selectedAgent.autonomy}</Badge>
+              <Badge tone={healthTone(selectedAgent.health)}>Sample · {selectedAgent.health}</Badge>
+              <SampleBadge>Sample status</SampleBadge>
             </div>
             <p className="mt-4 text-sm leading-6 text-[var(--tj-text-secondary)]">
               {selectedAgent.description}
@@ -65,7 +115,13 @@ export function AgentsScreen({
                 </dt>
                 <dd className="mt-1 text-sm text-[var(--tj-text)]">{selectedAgent.status}</dd>
               </div>
-              <div className="sm:col-span-2">
+              <div>
+                <dt className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--tj-text-tertiary)]">
+                  Current sample task
+                </dt>
+                <dd className="mt-1 text-sm text-[var(--tj-text)]">{selectedAgent.currentTask}</dd>
+              </div>
+              <div>
                 <dt className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--tj-text-tertiary)]">
                   Capability labels
                 </dt>
@@ -78,6 +134,55 @@ export function AgentsScreen({
                 </dd>
               </div>
             </dl>
+          </section>
+
+          <div className="mt-4 grid gap-4 lg:grid-cols-2">
+            <section className="rounded-2xl border border-[var(--tj-border)] bg-[var(--tj-surface)] p-4 sm:p-5">
+              <div className="flex items-center gap-2">
+                <Activity className="h-4 w-4 text-[var(--tj-text-secondary)]" aria-hidden="true" />
+                <h2 className="text-sm font-semibold text-[var(--tj-text)]">Assigned tasks</h2>
+                <SampleBadge>Sample</SampleBadge>
+              </div>
+              <ul className="mt-4 divide-y divide-[var(--tj-border)]">
+                {selectedAgent.assignedTasks.map((task) => (
+                  <li key={task.id} className="py-3 first:pt-0 last:pb-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-medium text-[var(--tj-text)]">{task.title}</p>
+                      <Badge tone={taskTone(task.status)}>{task.status}</Badge>
+                    </div>
+                    <p className="mt-1 text-[11px] leading-5 text-[var(--tj-text-tertiary)]">
+                      {task.project} · {task.updatedLabel}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section className="rounded-2xl border border-[var(--tj-border)] bg-[var(--tj-surface)] p-4 sm:p-5">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-[var(--tj-text-secondary)]" aria-hidden="true" />
+                <h2 className="text-sm font-semibold text-[var(--tj-text)]">
+                  Permitted capabilities
+                </h2>
+                <SampleBadge>Sample policy</SampleBadge>
+              </div>
+              <p className="mt-1 text-xs leading-5 text-[var(--tj-text-secondary)]">
+                These labels describe the intended boundary. No permission is enforced by this
+                prototype.
+              </p>
+              <ul className="mt-4 space-y-3">
+                {selectedAgent.permittedCapabilities.map((capability) => (
+                  <li key={capability} className="flex items-start gap-2.5">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--tj-success)]" aria-hidden="true" />
+                    <span className="text-xs leading-5 text-[var(--tj-text)]">{capability}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-4 border-t border-[var(--tj-border)] pt-3 text-[11px] leading-5 text-[var(--tj-text-tertiary)]">
+                An agent cannot approve its own sensitive action. Owner approval remains the
+                authority in production.
+              </p>
+            </section>
           </div>
 
           <div className="mt-4 rounded-xl border border-[var(--tj-border)] bg-[var(--tj-surface-muted)] p-4">
@@ -86,9 +191,9 @@ export function AgentsScreen({
               <div>
                 <p className="text-xs font-semibold text-[var(--tj-text)]">Prototype agent detail</p>
                 <p className="mt-1 text-xs leading-5 text-[var(--tj-text-secondary)]">
-                  No agent process is running. This page shows how capabilities, scope, and sample
-                  status can be presented without claiming live activity. Real agent permissions
-                  remain in the production control plane.
+                  No agent process is running. This page shows how role, autonomy, health, assigned
+                  tasks, and permitted capabilities can be presented without claiming live activity.
+                  Real agent permissions remain in the production control plane.
                 </p>
               </div>
             </div>
@@ -111,6 +216,13 @@ export function AgentsScreen({
     departmentFilter === 'All'
       ? agents
       : agents.filter((agent) => agent.department === departmentFilter);
+  const activeTasks = agents
+    .flatMap((agent) =>
+      agent.assignedTasks
+        .filter((task) => task.status === 'Running' || task.status === 'Waiting for approval')
+        .map((task) => ({ ...task, agent: agent.name })),
+    )
+    .slice(0, 3);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -151,6 +263,31 @@ export function AgentsScreen({
 
         {tab === 'agents' ? (
           <div className="mt-4">
+            {activeTasks.length > 0 && (
+              <section className="mb-4 rounded-2xl border border-[var(--tj-border)] bg-[var(--tj-surface-muted)] p-4 sm:p-5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Activity className="h-4 w-4 text-[var(--tj-text-secondary)]" aria-hidden="true" />
+                  <h2 className="text-sm font-semibold text-[var(--tj-text)]">Active sample work</h2>
+                  <SampleBadge>No live runs</SampleBadge>
+                </div>
+                <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {activeTasks.map((task) => (
+                    <li key={task.id} className="rounded-xl border border-[var(--tj-border)] bg-[var(--tj-surface)] px-3 py-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="truncate text-xs font-medium text-[var(--tj-text)]">
+                          {task.agent} · {task.title}
+                        </p>
+                        <Badge tone={taskTone(task.status)}>{task.status}</Badge>
+                      </div>
+                      <p className="mt-1 text-[10px] text-[var(--tj-text-tertiary)]">
+                        {task.project} · {task.updatedLabel}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
             <div className="mb-3 flex flex-wrap gap-1.5" aria-label="Agent departments">
               {departments.map((department) => (
                 <button
@@ -186,13 +323,15 @@ export function AgentsScreen({
                             {agent.name}
                           </span>
                           <Badge tone="accent">{agent.department}</Badge>
+                          <Badge tone="neutral">Autonomy {agent.autonomy}</Badge>
+                          <Badge tone={healthTone(agent.health)}>Sample · {agent.health}</Badge>
                           <SampleBadge>Sample status</SampleBadge>
                         </span>
                         <span className="mt-1 block text-xs leading-5 text-[var(--tj-text-secondary)]">
                           {agent.role}
                         </span>
                         <span className="mt-1 block text-[11px] leading-5 text-[var(--tj-text-tertiary)]">
-                          {agent.status}
+                          {agent.currentTask} · {agent.assignedTasks.length} sample task(s)
                         </span>
                       </span>
                       <span className="mt-1 hidden shrink-0 text-xs font-medium text-[var(--tj-text-tertiary)] group-hover:text-[var(--tj-text)] sm:block">
@@ -218,6 +357,12 @@ export function AgentsScreen({
           </div>
         ) : (
           <div className="mt-4">
+            <div className="mb-3 rounded-xl border border-[var(--tj-border)] bg-[var(--tj-surface-muted)] p-3">
+              <p className="text-xs leading-5 text-[var(--tj-text-secondary)]">
+                Models are runtime categories. Agents are roles that can use a model under an
+                owner-approved scope. This prototype connects neither.
+              </p>
+            </div>
             <div className="overflow-hidden rounded-2xl border border-[var(--tj-border)] bg-[var(--tj-surface)]">
               <ul className="divide-y divide-[var(--tj-border)]">
                 {models.map((model) => (

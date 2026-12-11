@@ -22,6 +22,9 @@ function parseHash(hash: string): Route {
   if (parts[0] === 'settings') {
     return { name: 'settings' };
   }
+  if (parts[0] === 'vault') {
+    return { name: 'vault' };
+  }
   return { name: 'chat', id: parts[0] === 'chat' ? parts[1] : undefined };
 }
 

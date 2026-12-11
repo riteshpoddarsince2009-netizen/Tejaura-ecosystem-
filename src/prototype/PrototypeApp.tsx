@@ -6,6 +6,8 @@ import {
   SAMPLE_CONVERSATIONS,
   SAMPLE_MODELS,
   SAMPLE_PROJECTS,
+  SAMPLE_VAULT_ITEMS,
+  PROJECT_STATUSES,
   PROJECT_TYPES,
 } from './data.ts';
 import type {
@@ -24,6 +26,7 @@ import { ProjectsScreen } from './screens/ProjectsScreen.tsx';
 import { AgentsScreen } from './screens/AgentsScreen.tsx';
 import { ApprovalsScreen } from './screens/ApprovalsScreen.tsx';
 import { SettingsScreen } from './screens/SettingsScreen.tsx';
+import { VaultScreen } from './screens/VaultScreen.tsx';
 
 const OWNER_NAME = 'Owner';
 const SAMPLE_RESPONSE =
@@ -61,6 +64,9 @@ export default function PrototypeApp() {
   const [sendingId, setSendingId] = useState<string | null>(null);
   const [projectSearch, setProjectSearch] = useState('');
   const [projectType, setProjectType] = useState('All types');
+  const [projectStatus, setProjectStatus] = useState('All statuses');
+  const [compactMode, setCompactMode] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Conversation | null>(null);
   const [sampleDetail, setSampleDetail] = useState<SampleDetail | null>(null);
@@ -86,7 +92,9 @@ export default function PrototypeApp() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-  }, [theme]);
+    document.documentElement.dataset.density = compactMode ? 'compact' : 'comfortable';
+    document.documentElement.dataset.reducedMotion = reducedMotion ? 'true' : 'false';
+  }, [theme, compactMode, reducedMotion]);
 
   useEffect(() => {
     if (!toast) return;
@@ -310,6 +318,7 @@ export default function PrototypeApp() {
     setShowArchived(false);
     setProjectSearch('');
     setProjectType('All types');
+    setProjectStatus('All statuses');
     navigate('/chat');
     showToast('Sample data reset.');
   }
@@ -337,13 +346,20 @@ export default function PrototypeApp() {
     if (route.name === 'projects') return selectedProject?.name ?? 'Project History';
     if (route.name === 'agents') return selectedAgent?.name ?? 'AI & Agents';
     if (route.name === 'approvals') return 'Approvals';
+    if (route.name === 'vault') return 'Secret Vault';
     return 'Settings';
   }, [route.name, activeConversation?.title, selectedProject?.name, selectedAgent?.name]);
+
+  const routeKey =
+    route.name === 'chat' || route.name === 'projects' || route.name === 'agents'
+      ? `${route.name}:${route.id ?? ''}:${route.name === 'agents' ? route.tab ?? 'agents' : ''}`
+      : route.name;
 
   return (
     <>
       <Shell
         routeName={routeName}
+        routeKey={routeKey}
         navigate={navigate}
         conversations={conversations}
         activeConversationId={activeConversation?.id}
@@ -368,6 +384,7 @@ export default function PrototypeApp() {
         {route.name === 'chat' && (
           <ChatScreen
             conversation={activeConversation}
+            conversationNotFound={Boolean(route.id && !activeConversation)}
             project={activeProject}
             agents={SAMPLE_AGENTS.map((agent) => agent.name)}
             draft={draft}
@@ -387,6 +404,7 @@ export default function PrototypeApp() {
             }}
             onOpenAction={openAction}
             onToast={showToast}
+            onBackToChat={() => navigate('/chat')}
           />
         )}
 
@@ -398,8 +416,13 @@ export default function PrototypeApp() {
             typeFilter={projectType}
             onTypeFilterChange={setProjectType}
             types={PROJECT_TYPES}
+            statusFilter={projectStatus}
+            onStatusFilterChange={setProjectStatus}
+            statuses={PROJECT_STATUSES}
             selectedProject={selectedProject}
+            projectNotFound={Boolean(route.id && !selectedProject)}
             onOpenProject={(id) => navigate(`/projects/${id}`)}
+            onOpenApprovals={() => navigate('/approvals')}
             onBack={() => navigate('/projects')}
             onStartConversation={startProjectConversation}
           />
@@ -410,6 +433,7 @@ export default function PrototypeApp() {
             agents={SAMPLE_AGENTS}
             models={SAMPLE_MODELS}
             selectedAgent={selectedAgent}
+            agentNotFound={Boolean(route.id && !selectedAgent)}
             tab={route.tab ?? 'agents'}
             onTabChange={(tab) => navigate(tab === 'models' ? '/agents?tab=models' : '/agents')}
             onOpenAgent={(id) => navigate(`/agents/${id}`)}
@@ -424,11 +448,21 @@ export default function PrototypeApp() {
 
         {route.name === 'settings' && (
           <SettingsScreen
+            ownerName={OWNER_NAME}
             theme={theme}
+            compactMode={compactMode}
+            reducedMotion={reducedMotion}
             onThemeChange={setTheme}
+            onCompactModeChange={setCompactMode}
+            onReducedMotionChange={setReducedMotion}
+            onOpenVault={() => navigate('/vault')}
             onResetPrototype={resetPrototype}
             onSignOut={() => showToast('Prototype only — sign-out is not connected.')}
           />
+        )}
+
+        {route.name === 'vault' && (
+          <VaultScreen items={SAMPLE_VAULT_ITEMS} onBack={() => navigate('/settings')} />
         )}
       </Shell>
 
