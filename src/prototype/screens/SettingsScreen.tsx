@@ -135,7 +135,7 @@ export function SettingsScreen({
               <Sun className="h-4 w-4 text-[var(--tj-text-secondary)]" aria-hidden="true" />
               <span>
                 <span className="block text-xs font-semibold text-[var(--tj-text)]">Light</span>
-                <span className="block text-[10px] text-[var(--tj-text-tertiary)]">Warm paper</span>
+                <span className="block text-[11px] text-[var(--tj-text-tertiary)]">Warm paper</span>
               </span>
             </button>
             <button
@@ -151,7 +151,7 @@ export function SettingsScreen({
               <Moon className="h-4 w-4 text-[var(--tj-text-secondary)]" aria-hidden="true" />
               <span>
                 <span className="block text-xs font-semibold text-[var(--tj-text)]">Dark</span>
-                <span className="block text-[10px] text-[var(--tj-text-tertiary)]">Low-light workspace</span>
+                <span className="block text-[11px] text-[var(--tj-text-tertiary)]">Low-light workspace</span>
               </span>
             </button>
           </div>

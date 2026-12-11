@@ -46,7 +46,7 @@ export function ApprovalsScreen({
                       {approval.description}
                     </p>
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[10px] text-[var(--tj-text-tertiary)]">
+                      <span className="text-[11px] text-[var(--tj-text-tertiary)]">
                         {approval.meta}
                       </span>
                       <Button size="sm" variant="secondary" onClick={() => onOpenApproval(approval)}>

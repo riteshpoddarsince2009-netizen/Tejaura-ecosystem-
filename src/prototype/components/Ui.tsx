@@ -1,6 +1,7 @@
 import {
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   type RefObject,
   useEffect,
@@ -90,7 +91,7 @@ export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md'
       aria-hidden="true"
       className={cn(
         'inline-flex shrink-0 items-center justify-center rounded-full border border-[var(--tj-accent-border)] bg-[var(--tj-accent-soft)] font-semibold text-[var(--tj-accent-strong)]',
-        size === 'sm' && 'h-7 w-7 text-[10px]',
+        size === 'sm' && 'h-7 w-7 text-[11px]',
         size === 'md' && 'h-9 w-9 text-xs',
         size === 'lg' && 'h-12 w-12 text-sm',
       )}
@@ -122,7 +123,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em]',
+        'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em]',
         tones[tone],
       )}
     >
@@ -175,6 +176,56 @@ export function SearchField({
           <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       )}
+    </div>
+  );
+}
+
+export function Menu({
+  children,
+  className,
+  onClose,
+}: {
+  children: ReactNode;
+  className?: string;
+  onClose?: () => void;
+}) {
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    return () => {
+      if (previous?.isConnected) previous.focus();
+    };
+  }, []);
+
+  function handleKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+    const items = Array.from(
+      event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])'),
+    );
+    if (!items.length) return;
+    const current = items.indexOf(document.activeElement as HTMLElement);
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      items[(current + 1) % items.length]?.focus();
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      items[(current - 1 + items.length) % items.length]?.focus();
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      items[0]?.focus();
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      items[items.length - 1]?.focus();
+    } else if (event.key === 'Escape' || event.key === 'Tab') {
+      onClose?.();
+    }
+  }
+
+  return (
+    <div ref={menuRef} role="menu" onKeyDown={handleKeyDown} className={className}>
+      {children}
     </div>
   );
 }
@@ -253,6 +304,14 @@ export function Modal({
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
+
+  useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && dismissible) {
         onClose();
@@ -275,14 +334,19 @@ export function Modal({
     document.addEventListener('keydown', onKeyDown);
     const previous = document.activeElement as HTMLElement | null;
     const timer = window.setTimeout(() => {
-      dialogRef.current
-        ?.querySelector<HTMLElement>('[data-autofocus]')
-        ?.focus();
+      const firstFocusable = dialogRef.current?.querySelector<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+      );
+      const target =
+        dialogRef.current?.querySelector<HTMLElement>('[data-autofocus]') ??
+        firstFocusable ??
+        dialogRef.current;
+      target?.focus();
     }, 0);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
       window.clearTimeout(timer);
-      previous?.focus();
+      window.setTimeout(() => previous?.focus(), 0);
     };
   }, [dismissible, onClose]);
 
@@ -298,7 +362,8 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="prototype-dialog-title"
-        className="w-full max-w-md rounded-2xl border border-[var(--tj-border)] bg-[var(--tj-surface)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.28)] sm:p-6"
+        tabIndex={-1}
+        className="w-full max-w-md rounded-2xl border border-[var(--tj-border)] bg-[var(--tj-surface)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.28)] outline-none sm:p-6"
       >
         <h2
           id="prototype-dialog-title"

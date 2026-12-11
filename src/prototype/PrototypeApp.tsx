@@ -61,7 +61,7 @@ export default function PrototypeApp() {
   const [search, setSearch] = useState('');
   const [showArchived, setShowArchived] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [sendingId, setSendingId] = useState<string | null>(null);
+  const [sendingIds, setSendingIds] = useState<string[]>([]);
   const [projectSearch, setProjectSearch] = useState('');
   const [projectType, setProjectType] = useState('All types');
   const [projectStatus, setProjectStatus] = useState('All statuses');
@@ -70,7 +70,8 @@ export default function PrototypeApp() {
   const [toast, setToast] = useState<ToastState | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Conversation | null>(null);
   const [sampleDetail, setSampleDetail] = useState<SampleDetail | null>(null);
-  const timerRef = useRef<number | null>(null);
+  const timersRef = useRef<Map<string, number>>(new Map());
+  const hasInteractedRef = useRef(false);
 
   const activeConversation =
     route.name === 'chat' && route.id
@@ -103,8 +104,22 @@ export default function PrototypeApp() {
   }, [toast]);
 
   useEffect(() => {
+    const markInteracted = () => {
+      hasInteractedRef.current = true;
+    };
+    window.addEventListener('pointerdown', markInteracted, { once: true, capture: true });
+    window.addEventListener('keydown', markInteracted, { once: true, capture: true });
     return () => {
-      if (timerRef.current) window.clearTimeout(timerRef.current);
+      window.removeEventListener('pointerdown', markInteracted, { capture: true });
+      window.removeEventListener('keydown', markInteracted, { capture: true });
+    };
+  }, []);
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer));
+      timers.clear();
     };
   }, []);
 
@@ -172,6 +187,10 @@ export default function PrototypeApp() {
   function confirmDelete() {
     if (!deleteTarget) return;
     const id = deleteTarget.id;
+    const timer = timersRef.current.get(id);
+    if (timer) window.clearTimeout(timer);
+    timersRef.current.delete(id);
+    setSendingIds((current) => current.filter((sending) => sending !== id));
     setConversations((current) => current.filter((conversation) => conversation.id !== id));
     setDeleteTarget(null);
     if (activeConversation?.id === id) navigate('/chat');
@@ -213,9 +232,13 @@ export default function PrototypeApp() {
       navigate(`/chat/${conversationId}`);
     }
 
-    setSendingId(conversationId);
-    if (timerRef.current) window.clearTimeout(timerRef.current);
-    timerRef.current = window.setTimeout(() => {
+    setSendingIds((current) =>
+      current.includes(conversationId) ? current : [...current, conversationId],
+    );
+    const timers = timersRef.current;
+    const existingTimer = timers.get(conversationId);
+    if (existingTimer) window.clearTimeout(existingTimer);
+    const timer = window.setTimeout(() => {
       setConversations((current) =>
         current.map((conversation) =>
           conversation.id === conversationId
@@ -236,35 +259,37 @@ export default function PrototypeApp() {
             : conversation,
         ),
       );
-      setSendingId(null);
-      timerRef.current = null;
+      timers.delete(conversationId);
+      setSendingIds((current) => current.filter((id) => id !== conversationId));
     }, 700);
+    timers.set(conversationId, timer);
   }
 
-  function stopResponse() {
-    if (timerRef.current) window.clearTimeout(timerRef.current);
-    timerRef.current = null;
-    if (sendingId) {
-      setConversations((current) =>
-        current.map((conversation) =>
-          conversation.id === sendingId
-            ? {
-                ...conversation,
-                messages: [
-                  ...conversation.messages,
-                  {
-                    id: `m-system-${Date.now()}`,
-                    role: 'system',
-                    text: 'Sample response stopped.',
-                    time: 'Now',
-                  },
-                ],
-              }
-            : conversation,
-        ),
-      );
-    }
-    setSendingId(null);
+  function stopResponse(conversationId?: string) {
+    const id = conversationId ?? sendingIds[0];
+    if (!id) return;
+    const timer = timersRef.current.get(id);
+    if (timer) window.clearTimeout(timer);
+    timersRef.current.delete(id);
+    setConversations((current) =>
+      current.map((conversation) =>
+        conversation.id === id
+          ? {
+              ...conversation,
+              messages: [
+                ...conversation.messages,
+                {
+                  id: `m-system-${Date.now()}`,
+                  role: 'system',
+                  text: 'Sample response stopped.',
+                  time: 'Now',
+                },
+              ],
+            }
+          : conversation,
+      ),
+    );
+    setSendingIds((current) => current.filter((sending) => sending !== id));
     showToast('Sample response stopped.');
   }
 
@@ -295,6 +320,7 @@ export default function PrototypeApp() {
     const created: Conversation = {
       id,
       title: `Ask ${agent.name}`,
+      agentName: agent.name,
       group: 'Today',
       updatedLabel: 'Sample · just now',
       messages: [
@@ -312,6 +338,9 @@ export default function PrototypeApp() {
   }
 
   function resetPrototype() {
+    timersRef.current.forEach((timer) => window.clearTimeout(timer));
+    timersRef.current.clear();
+    setSendingIds([]);
     setConversations(cloneConversations());
     setDrafts({});
     setSearch('');
@@ -367,10 +396,7 @@ export default function PrototypeApp() {
         onSearchChange={setSearch}
         showArchived={showArchived}
         onToggleArchived={() => setShowArchived((value) => !value)}
-        onNewChat={() => {
-          setDraft('');
-          navigate('/chat');
-        }}
+        onNewChat={() => navigate('/chat')}
         onOpenConversation={openConversation}
         onRenameConversation={renameConversation}
         onArchiveConversation={archiveConversation}
@@ -389,9 +415,9 @@ export default function PrototypeApp() {
             agents={SAMPLE_AGENTS.map((agent) => agent.name)}
             draft={draft}
             onDraftChange={setDraft}
-            sending={sendingId === activeConversation?.id}
+            sending={Boolean(activeConversation && sendingIds.includes(activeConversation.id))}
             onSend={sendMessage}
-            onStop={stopResponse}
+            onStop={() => stopResponse(activeConversation?.id)}
             onOpenProject={(id) => navigate(`/projects/${id}`)}
             onRename={(title) => {
               if (activeConversation) renameConversation(activeConversation.id, title);
@@ -405,6 +431,7 @@ export default function PrototypeApp() {
             onOpenAction={openAction}
             onToast={showToast}
             onBackToChat={() => navigate('/chat')}
+            autoFocusComposer={hasInteractedRef.current}
           />
         )}
 
@@ -511,7 +538,7 @@ export default function PrototypeApp() {
         >
           <div className="flex flex-wrap items-center gap-2">
             <SampleBadge>{sampleDetail.kind}</SampleBadge>
-            <span className="text-[10px] text-[var(--tj-text-tertiary)]">{sampleDetail.meta}</span>
+            <span className="text-[11px] text-[var(--tj-text-tertiary)]">{sampleDetail.meta}</span>
           </div>
           <div className="mt-3 flex items-start gap-2 rounded-lg border border-[var(--tj-border)] bg-[var(--tj-surface-muted)] p-3 text-xs leading-5 text-[var(--tj-text-secondary)]">
             <CheckSquare className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />

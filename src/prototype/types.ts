@@ -29,6 +29,7 @@ export interface Conversation {
   id: string;
   title: string;
   projectId?: string;
+  agentName?: string;
   group: ConversationGroup;
   updatedLabel: string;
   archived?: boolean;

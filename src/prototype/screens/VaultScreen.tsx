@@ -86,7 +86,7 @@ export function VaultScreen({ items, onBack }: VaultScreenProps) {
                         <code className="rounded-md border border-[var(--tj-border)] bg-[var(--tj-surface-muted)] px-2 py-1 font-mono text-[11px] tracking-[0.08em] text-[var(--tj-text-secondary)]">
                           {item.maskedValue}
                         </code>
-                        <span className="inline-flex items-center gap-1 text-[10px] text-[var(--tj-text-tertiary)]">
+                        <span className="inline-flex items-center gap-1 text-[11px] text-[var(--tj-text-tertiary)]">
                           <EyeOff className="h-3 w-3" aria-hidden="true" />
                           Reveal disabled
                         </span>
@@ -120,7 +120,7 @@ export function VaultScreen({ items, onBack }: VaultScreenProps) {
 
             <section className="rounded-2xl border border-[var(--tj-border)] bg-[var(--tj-surface)] p-4">
               <h2 className="text-sm font-semibold text-[var(--tj-text)]">Record shape</h2>
-              <pre className="mt-3 overflow-x-auto rounded-xl border border-[var(--tj-border)] bg-[var(--tj-surface-muted)] p-3 font-mono text-[10px] leading-5 text-[var(--tj-text-secondary)]">
+              <pre className="mt-3 overflow-x-auto rounded-xl border border-[var(--tj-border)] bg-[var(--tj-surface-muted)] p-3 font-mono text-[11px] leading-5 text-[var(--tj-text-secondary)]">
 {`{
   "name": "Provider key",
   "kind": "api_key",
@@ -130,7 +130,7 @@ export function VaultScreen({ items, onBack }: VaultScreenProps) {
   "access": "owner-only"
 }`}
               </pre>
-              <p className="mt-2 text-[10px] leading-4 text-[var(--tj-text-tertiary)]">
+              <p className="mt-2 text-[11px] leading-4 text-[var(--tj-text-tertiary)]">
                 Field names are illustrative. No schema or backend change is introduced.
               </p>
             </section>

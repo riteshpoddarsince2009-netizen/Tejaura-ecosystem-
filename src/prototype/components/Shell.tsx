@@ -8,7 +8,7 @@ import {
   FolderKanban,
   KeyRound,
   LogOut,
-  Menu,
+  Menu as MenuIcon,
   Moon,
   MoreHorizontal,
   Pencil,
@@ -20,7 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import type { Conversation, ConversationGroup, Theme } from '../types.ts';
-import { Avatar, Badge, IconButton, SampleBadge, SearchField, cn } from './Ui.tsx';
+import { Avatar, Badge, IconButton, Menu, SampleBadge, SearchField, cn } from './Ui.tsx';
 
 const GROUPS: ConversationGroup[] = ['Today', 'Yesterday', 'Previous 7 days', 'Older'];
 
@@ -116,7 +116,7 @@ function ConversationRow({
           aria-label="Rename conversation"
           className="tj-focus h-9 w-full rounded-md border border-[var(--tj-accent-border)] bg-[var(--tj-surface)] px-2 text-sm text-[var(--tj-text)] outline-none"
         />
-        <p className="mt-1 text-[10px] text-[var(--tj-text-tertiary)]">
+        <p className="mt-1 text-[11px] text-[var(--tj-text-tertiary)]">
           Enter to save · Esc to cancel
         </p>
       </div>
@@ -162,8 +162,8 @@ function ConversationRow({
           <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
         </button>
         {menuOpen && (
-          <div
-            role="menu"
+          <Menu
+            onClose={() => setMenuOpen(false)}
             className="absolute right-0 top-9 z-30 w-40 rounded-xl border border-[var(--tj-border)] bg-[var(--tj-surface-raised)] p-1 shadow-[var(--tj-shadow)]"
           >
             <button
@@ -202,7 +202,7 @@ function ConversationRow({
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
               Delete
             </button>
-          </div>
+          </Menu>
         )}
       </div>
     </div>
@@ -300,7 +300,7 @@ function Sidebar({
             <span className="block text-sm font-semibold tracking-[-0.01em] text-[var(--tj-text)]">
               TEJAURA
             </span>
-            <span className="block text-[10px] text-[var(--tj-text-tertiary)]">
+            <span className="block text-[11px] text-[var(--tj-text-tertiary)]">
               Owner control panel
             </span>
           </span>
@@ -309,7 +309,6 @@ function Sidebar({
           <IconButton
             label="Close conversation history"
             onClick={onClose}
-            autoFocus
             data-autofocus
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -346,7 +345,7 @@ function Sidebar({
             <section key={group} className="mb-4" aria-labelledby={`group-${group}`}>
               <h2
                 id={`group-${group}`}
-                className="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--tj-text-tertiary)]"
+                className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--tj-text-tertiary)]"
               >
                 {group}
               </h2>
@@ -408,7 +407,7 @@ function Sidebar({
             <CheckSquare className="h-4 w-4" aria-hidden="true" />
             Approvals
             {pendingApprovals > 0 && (
-              <span className="ml-auto rounded-full bg-[var(--tj-warning-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--tj-warning)]">
+              <span className="ml-auto rounded-full bg-[var(--tj-warning-soft)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--tj-warning)]">
                 {pendingApprovals}
               </span>
             )}
@@ -425,8 +424,8 @@ function Sidebar({
               <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
             </button>
             {moreOpen && (
-              <div
-                role="menu"
+              <Menu
+                onClose={() => setMoreOpen(false)}
                 className="absolute bottom-10 right-0 z-30 w-52 rounded-xl border border-[var(--tj-border)] bg-[var(--tj-surface-raised)] p-1 shadow-[var(--tj-shadow)]"
               >
                 <button
@@ -489,7 +488,7 @@ function Sidebar({
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   Production control plane
                 </a>
-              </div>
+              </Menu>
             )}
           </div>
         </div>
@@ -498,7 +497,7 @@ function Sidebar({
           <Avatar name={ownerName} size="sm" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-medium text-[var(--tj-text)]">{ownerName}</p>
-            <p className="truncate text-[10px] text-[var(--tj-text-tertiary)]">Owner · prototype</p>
+            <p className="truncate text-[11px] text-[var(--tj-text-tertiary)]">Owner · prototype</p>
           </div>
           <IconButton label="Toggle theme" size="sm" onClick={onToggleTheme}>
             {theme === 'dark' ? (
@@ -519,7 +518,7 @@ function Sidebar({
           <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
           Sign out (prototype only)
         </button>
-        <p className="mt-2 px-1 text-[10px] leading-4 text-[var(--tj-text-tertiary)]">
+        <p className="mt-2 px-1 text-[11px] leading-4 text-[var(--tj-text-tertiary)]">
           Local sample data only. No model, agent, approval, or database is connected.
         </p>
       </div>
@@ -541,8 +540,8 @@ function AccountMenu({
   onClose: () => void;
 }) {
   return (
-    <div
-      role="menu"
+    <Menu
+      onClose={onClose}
       className="absolute right-0 top-12 z-40 w-56 rounded-xl border border-[var(--tj-border)] bg-[var(--tj-surface-raised)] p-1 shadow-[var(--tj-shadow)]"
     >
       <button
@@ -591,7 +590,7 @@ function AccountMenu({
         <LogOut className="h-4 w-4" aria-hidden="true" />
         Sign out (prototype only)
       </button>
-    </div>
+    </Menu>
   );
 }
 
@@ -622,8 +621,13 @@ export function Shell({
   const accountRef = useRef<HTMLDivElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
+  const hasMounted = useRef(false);
 
   useEffect(() => {
+    if (!hasMounted.current) {
+      hasMounted.current = true;
+      return;
+    }
     mainRef.current?.focus();
   }, [routeKey]);
 
@@ -682,7 +686,7 @@ export function Shell({
     return () => {
       window.clearTimeout(timer);
       document.removeEventListener('keydown', onKeyDown);
-      previous?.focus();
+      window.setTimeout(() => previous?.focus(), 0);
     };
   }, [mobileHistoryOpen]);
 
@@ -690,9 +694,9 @@ export function Shell({
     <div className="flex h-dvh min-h-0 overflow-hidden bg-[var(--tj-canvas)] text-[var(--tj-text)]">
       <a
         href="#prototype-main"
-        className="tj-focus sr-only z-[60] rounded-lg bg-[var(--tj-surface)] px-4 py-3 text-sm font-medium text-[var(--tj-text)] shadow-[var(--tj-shadow)] focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+        className="tj-skip tj-focus z-[60] rounded-lg bg-[var(--tj-surface)] text-sm font-medium text-[var(--tj-text)] shadow-[var(--tj-shadow)]"
       >
-        Skip to conversation
+        Skip to main content
       </a>
       <aside className="hidden shrink-0 lg:flex" aria-label="Conversation history">
         <Sidebar
@@ -756,7 +760,11 @@ export function Shell({
         </div>
       )}
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div
+        className="flex min-h-0 min-w-0 flex-1 flex-col"
+        aria-hidden={mobileHistoryOpen || undefined}
+        inert={mobileHistoryOpen || undefined}
+      >
         <header className="shrink-0 border-b border-[var(--tj-border)] bg-[var(--tj-surface)]">
           <div className="flex h-14 items-center justify-between gap-2 px-3 sm:px-4">
             <div className="flex min-w-0 items-center gap-2">
@@ -765,7 +773,7 @@ export function Shell({
                 onClick={() => setMobileHistoryOpen(true)}
                 className="lg:hidden"
               >
-                <Menu className="h-5 w-5" aria-hidden="true" />
+                <MenuIcon className="h-5 w-5" aria-hidden="true" />
               </IconButton>
               <button
                 type="button"
@@ -811,7 +819,7 @@ export function Shell({
               >
                 <CheckSquare className="h-4 w-4" aria-hidden="true" />
                 {pendingApprovals > 0 && (
-                  <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--tj-warning-soft)] px-1 text-[9px] font-semibold text-[var(--tj-warning)]">
+                  <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--tj-warning-soft)] px-1 text-[11px] font-semibold text-[var(--tj-warning)]">
                     {pendingApprovals}
                   </span>
                 )}
@@ -857,7 +865,7 @@ export function Shell({
               <Bot className="h-3.5 w-3.5" aria-hidden="true" />
               AI &amp; Agents
             </button>
-            <span className="text-[10px] text-[var(--tj-text-tertiary)]">
+            <span className="text-[11px] text-[var(--tj-text-tertiary)]">
               Sample data · no backend
             </span>
           </div>
@@ -868,7 +876,7 @@ export function Shell({
           id="prototype-main"
           tabIndex={-1}
           aria-label="Main content"
-          className="flex min-h-0 min-w-0 flex-1 flex-col outline-none"
+          className="tj-main flex min-h-0 min-w-0 flex-1 flex-col"
         >
           {children}
         </main>

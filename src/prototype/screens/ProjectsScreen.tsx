@@ -52,7 +52,7 @@ function ProgressBar({ project, compact = false }: { project: Project; compact?:
     : 0;
   return (
     <div className={compact ? 'mt-2' : 'mt-3'}>
-      <div className="flex items-center justify-between gap-3 text-[10px] text-[var(--tj-text-tertiary)]">
+      <div className="flex items-center justify-between gap-3 text-[11px] text-[var(--tj-text-tertiary)]">
         <span>{project.progress.summary}</span>
         <span className="shrink-0 font-medium text-[var(--tj-text-secondary)]">
           {project.progress.completed}/{project.progress.total} {project.progress.label}
@@ -158,19 +158,19 @@ export function ProjectsScreen({
 
             <dl className="mt-6 grid gap-4 border-t border-[var(--tj-border)] pt-5 sm:grid-cols-2">
               <div>
-                <dt className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--tj-text-tertiary)]">
+                <dt className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--tj-text-tertiary)]">
                   Environment
                 </dt>
                 <dd className="mt-1 text-sm text-[var(--tj-text)]">{selectedProject.environment}</dd>
               </div>
               <div>
-                <dt className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--tj-text-tertiary)]">
+                <dt className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--tj-text-tertiary)]">
                   Last activity
                 </dt>
                 <dd className="mt-1 text-sm text-[var(--tj-text)]">{selectedProject.updatedLabel}</dd>
               </div>
               <div>
-                <dt className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--tj-text-tertiary)]">
+                <dt className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--tj-text-tertiary)]">
                   Assigned sample agents
                 </dt>
                 <dd className="mt-1 flex flex-wrap gap-1.5">
@@ -182,7 +182,7 @@ export function ProjectsScreen({
                 </dd>
               </div>
               <div>
-                <dt className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--tj-text-tertiary)]">
+                <dt className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--tj-text-tertiary)]">
                   Data source
                 </dt>
                 <dd className="mt-1 text-sm text-[var(--tj-text)]">
@@ -255,12 +255,12 @@ export function ProjectsScreen({
                   <li key={decision.id}>
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-xs font-medium text-[var(--tj-text)]">{decision.title}</p>
-                      <span className="text-[10px] text-[var(--tj-text-tertiary)]">{decision.date}</span>
+                      <span className="text-[11px] text-[var(--tj-text-tertiary)]">{decision.date}</span>
                     </div>
                     <p className="mt-1 text-xs leading-5 text-[var(--tj-text-secondary)]">
                       {decision.decision}
                     </p>
-                    <p className="mt-1 text-[10px] text-[var(--tj-text-tertiary)]">
+                    <p className="mt-1 text-[11px] text-[var(--tj-text-tertiary)]">
                       Recorded by {decision.owner}
                     </p>
                   </li>
@@ -283,7 +283,7 @@ export function ProjectsScreen({
                       )}
                     </div>
                     <div className="min-w-0 pb-1">
-                      <p className="text-[10px] text-[var(--tj-text-tertiary)]">{item.time}</p>
+                      <p className="text-[11px] text-[var(--tj-text-tertiary)]">{item.time}</p>
                       <p className="mt-0.5 text-xs font-medium text-[var(--tj-text)]">{item.title}</p>
                       <p className="mt-0.5 text-[11px] leading-5 text-[var(--tj-text-secondary)]">
                         {item.detail}
@@ -425,7 +425,7 @@ export function ProjectsScreen({
                         {project.description}
                       </span>
                       <ProgressBar project={project} compact />
-                      <span className="mt-1.5 flex flex-wrap items-center gap-2 text-[10px] text-[var(--tj-text-tertiary)]">
+                      <span className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-[var(--tj-text-tertiary)]">
                         <span>{project.environment}</span>
                         <span aria-hidden="true">·</span>
                         <span>{project.updatedLabel}</span>

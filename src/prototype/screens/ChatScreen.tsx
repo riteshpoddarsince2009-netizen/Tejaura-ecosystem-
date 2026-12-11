@@ -16,7 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import type { ActionCard, Conversation, Project } from '../types.ts';
-import { Button, EmptyState, IconButton, SampleBadge, cn } from '../components/Ui.tsx';
+import { Button, EmptyState, IconButton, Menu, SampleBadge, cn } from '../components/Ui.tsx';
 import { PageHeader } from '../components/Shell.tsx';
 
 interface ChatScreenProps {
@@ -36,6 +36,7 @@ interface ChatScreenProps {
   onOpenAction: (action: ActionCard) => void;
   onToast: (message: string) => void;
   onBackToChat: () => void;
+  autoFocusComposer?: boolean;
 }
 
 function MessageAction({ action, onOpen }: { action: ActionCard; onOpen: () => void }) {
@@ -53,7 +54,7 @@ function MessageAction({ action, onOpen }: { action: ActionCard; onOpen: () => v
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--tj-text-tertiary)]">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--tj-text-tertiary)]">
               {kindLabel}
             </span>
             <SampleBadge>Sample</SampleBadge>
@@ -63,7 +64,7 @@ function MessageAction({ action, onOpen }: { action: ActionCard; onOpen: () => v
             {action.description}
           </p>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[10px] text-[var(--tj-text-tertiary)]">{action.meta}</span>
+            <span className="text-[11px] text-[var(--tj-text-tertiary)]">{action.meta}</span>
             <Button size="sm" variant="secondary" onClick={onOpen}>
               Open sample
             </Button>
@@ -84,7 +85,7 @@ function MessageItem({
   if (message.role === 'system') {
     return (
       <div className="tj-message flex justify-center py-2">
-        <span className="rounded-full border border-[var(--tj-border)] bg-[var(--tj-surface-muted)] px-3 py-1 text-[10px] text-[var(--tj-text-tertiary)]">
+        <span className="rounded-full border border-[var(--tj-border)] bg-[var(--tj-surface-muted)] px-3 py-1 text-[11px] text-[var(--tj-text-tertiary)]">
           {message.text}
         </span>
       </div>
@@ -101,7 +102,7 @@ function MessageItem({
         {isUser ? (
           <div className="rounded-2xl rounded-br-md bg-[var(--tj-accent-soft)] px-4 py-3 text-sm leading-6 text-[var(--tj-text)]">
             {message.attachment && (
-              <span className="mb-2 flex items-center gap-1.5 rounded-lg border border-[var(--tj-accent-border)] bg-[var(--tj-surface)] px-2 py-1 text-[10px] text-[var(--tj-text-secondary)]">
+              <span className="mb-2 flex items-center gap-1.5 rounded-lg border border-[var(--tj-accent-border)] bg-[var(--tj-surface)] px-2 py-1 text-[11px] text-[var(--tj-text-secondary)]">
                 <Paperclip className="h-3 w-3" aria-hidden="true" />
                 {message.attachment}
               </span>
@@ -114,7 +115,7 @@ function MessageItem({
               <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[var(--tj-surface-muted)] text-[var(--tj-text-secondary)]">
                 <Sparkles className="h-3 w-3" aria-hidden="true" />
               </span>
-              <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--tj-text-tertiary)]">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--tj-text-tertiary)]">
                 TEJAURA
               </span>
               {message.sample && <SampleBadge>Sample response</SampleBadge>}
@@ -134,7 +135,7 @@ function MessageItem({
                       description: citation.meta,
                       meta: 'Prototype citation · no source was fetched',
                     })}
-                    className="tj-focus inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--tj-border)] bg-[var(--tj-surface)] px-2.5 py-1 text-left text-[10px] text-[var(--tj-text-secondary)] hover:bg-[var(--tj-surface-muted)]"
+                    className="tj-focus inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--tj-border)] bg-[var(--tj-surface)] px-2.5 py-1 text-left text-[11px] text-[var(--tj-text-secondary)] hover:bg-[var(--tj-surface-muted)]"
                   >
                     <FileText className="h-3 w-3 shrink-0" aria-hidden="true" />
                     <span className="truncate">{citation.label}</span>
@@ -147,7 +148,7 @@ function MessageItem({
             )}
           </div>
         )}
-        <div className={cn('mt-1.5 text-[10px] text-[var(--tj-text-tertiary)]', isUser && 'text-right')}>
+        <div className={cn('mt-1.5 text-[11px] text-[var(--tj-text-tertiary)]', isUser && 'text-right')}>
           {message.time} · local sample
         </div>
       </div>
@@ -172,12 +173,13 @@ export function ChatScreen({
   onOpenAction,
   onToast,
   onBackToChat,
+  autoFocusComposer = false,
 }: ChatScreenProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState(conversation?.title ?? '');
   const [attachment, setAttachment] = useState<string | null>(null);
-  const [agent, setAgent] = useState('Auto agent');
+  const [agent, setAgent] = useState(conversation?.agentName ?? 'Auto agent');
   const [agentMenuOpen, setAgentMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
@@ -189,6 +191,11 @@ export function ChatScreen({
   useEffect(() => {
     setTitleDraft(conversation?.title ?? '');
   }, [conversation?.id, conversation?.title]);
+
+  useEffect(() => {
+    setAgent(conversation?.agentName ?? 'Auto agent');
+    setAgentMenuOpen(false);
+  }, [conversation?.id, conversation?.agentName]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -212,6 +219,12 @@ export function ChatScreen({
       titleRef.current?.select();
     }
   }, [editingTitle]);
+
+  useEffect(() => {
+    if (!autoFocusComposer || !window.matchMedia('(min-width: 768px)').matches) return;
+    const frame = window.requestAnimationFrame(() => textareaRef.current?.focus());
+    return () => window.cancelAnimationFrame(frame);
+  }, [autoFocusComposer, conversation?.id]);
 
   useEffect(() => {
     const list = messagesListRef.current;
@@ -333,6 +346,7 @@ export function ChatScreen({
           agents={agents}
           agentMenuOpen={agentMenuOpen}
           onAgentMenu={() => setAgentMenuOpen((value) => !value)}
+          onAgentMenuClose={() => setAgentMenuOpen(false)}
           onSelectAgent={(value) => {
             setAgent(value);
             setAgentMenuOpen(false);
@@ -384,7 +398,7 @@ export function ChatScreen({
               <button
                 type="button"
                 onClick={() => onOpenProject(project.id)}
-                className="tj-focus hidden max-w-[180px] items-center gap-1 truncate rounded-full border border-[var(--tj-border)] bg-[var(--tj-surface-raised)] px-2 py-1 text-[10px] font-medium text-[var(--tj-text-secondary)] hover:bg-[var(--tj-surface-muted)] sm:inline-flex"
+                className="tj-focus hidden max-w-[180px] items-center gap-1 truncate rounded-full border border-[var(--tj-border)] bg-[var(--tj-surface-raised)] px-2 py-1 text-[11px] font-medium text-[var(--tj-text-secondary)] hover:bg-[var(--tj-surface-muted)] sm:inline-flex"
               >
                 <FolderKanban className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span className="truncate">{project.name}</span>
@@ -401,8 +415,8 @@ export function ChatScreen({
               <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
             </IconButton>
             {menuOpen && (
-              <div
-                role="menu"
+              <Menu
+                onClose={() => setMenuOpen(false)}
                 className="absolute right-0 top-11 z-30 w-44 rounded-xl border border-[var(--tj-border)] bg-[var(--tj-surface-raised)] p-1 shadow-[var(--tj-shadow)]"
               >
                 <button
@@ -427,7 +441,7 @@ export function ChatScreen({
                   className="tj-focus flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-xs text-[var(--tj-text)] hover:bg-[var(--tj-surface-muted)]"
                 >
                   <Archive className="h-3.5 w-3.5" aria-hidden="true" />
-                  Archive
+                  {conversation.archived ? 'Restore' : 'Archive'}
                 </button>
                 <button
                   type="button"
@@ -456,7 +470,7 @@ export function ChatScreen({
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   Delete
                 </button>
-              </div>
+              </Menu>
             )}
           </div>
         </div>
@@ -495,6 +509,7 @@ export function ChatScreen({
         agents={agents}
         agentMenuOpen={agentMenuOpen}
         onAgentMenu={() => setAgentMenuOpen((value) => !value)}
+        onAgentMenuClose={() => setAgentMenuOpen(false)}
         onSelectAgent={(value) => {
           setAgent(value);
           setAgentMenuOpen(false);
@@ -521,6 +536,7 @@ function Composer({
   agents,
   agentMenuOpen,
   onAgentMenu,
+  onAgentMenuClose,
   onSelectAgent,
   textareaRef,
   autoGrow,
@@ -539,6 +555,7 @@ function Composer({
   agents: string[];
   agentMenuOpen: boolean;
   onAgentMenu: () => void;
+  onAgentMenuClose: () => void;
   onSelectAgent: (value: string) => void;
   textareaRef: React.RefObject<HTMLTextAreaElement | null>;
   autoGrow: () => void;
@@ -547,9 +564,22 @@ function Composer({
   onOpenProject: (id: string) => void;
 }) {
   const showAgentChip = agent !== 'Auto agent' || Boolean(project);
+
+  useEffect(() => {
+    if (!agentMenuOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element) || !target.closest('[data-agent-menu-root]')) {
+        onAgentMenuClose();
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, [agentMenuOpen, onAgentMenuClose]);
+
   const agentMenu = agentMenuOpen ? (
-    <div
-      role="menu"
+    <Menu
+      onClose={onAgentMenuClose}
       className="absolute bottom-9 left-0 z-30 w-48 rounded-xl border border-[var(--tj-border)] bg-[var(--tj-surface-raised)] p-1 shadow-[var(--tj-shadow)]"
     >
       {['Auto agent', ...agents].map((option) => (
@@ -557,6 +587,7 @@ function Composer({
           key={option}
           type="button"
           role="menuitem"
+          aria-current={option === agent ? 'true' : undefined}
           onClick={() => onSelectAgent(option)}
           className={cn(
             'tj-focus flex min-h-8 w-full items-center rounded-lg px-2 text-left text-[11px] hover:bg-[var(--tj-surface-muted)]',
@@ -566,7 +597,7 @@ function Composer({
           {option}
         </button>
       ))}
-    </div>
+    </Menu>
   ) : null;
 
   return (
@@ -574,13 +605,13 @@ function Composer({
       <div className="mx-auto max-w-[760px]">
         {showAgentChip && (
           <div className="mb-2 flex flex-wrap items-center gap-1.5">
-            <div className="relative">
+            <div className="relative" data-agent-menu-root>
               <button
                 type="button"
                 onClick={onAgentMenu}
                 aria-haspopup="menu"
                 aria-expanded={agentMenuOpen}
-                className="tj-focus inline-flex min-h-7 items-center gap-1.5 rounded-full border border-[var(--tj-border)] bg-[var(--tj-surface-raised)] px-2.5 text-[10px] font-medium text-[var(--tj-text-secondary)] hover:bg-[var(--tj-surface-muted)]"
+                className="tj-focus inline-flex min-h-7 items-center gap-1.5 rounded-full border border-[var(--tj-border)] bg-[var(--tj-surface-raised)] px-2.5 text-[11px] font-medium text-[var(--tj-text-secondary)] hover:bg-[var(--tj-surface-muted)]"
               >
                 <Bot className="h-3 w-3" aria-hidden="true" />
                 {agent}
@@ -592,7 +623,7 @@ function Composer({
               <button
                 type="button"
                 onClick={() => onOpenProject(project.id)}
-                className="tj-focus inline-flex min-h-7 items-center gap-1.5 rounded-full border border-[var(--tj-border)] bg-[var(--tj-surface-raised)] px-2.5 text-[10px] font-medium text-[var(--tj-text-secondary)] hover:bg-[var(--tj-surface-muted)]"
+                className="tj-focus inline-flex min-h-7 items-center gap-1.5 rounded-full border border-[var(--tj-border)] bg-[var(--tj-surface-raised)] px-2.5 text-[11px] font-medium text-[var(--tj-text-secondary)] hover:bg-[var(--tj-surface-muted)]"
               >
                 <FolderKanban className="h-3 w-3" aria-hidden="true" />
                 {project.name}
@@ -603,7 +634,7 @@ function Composer({
 
         {attachment && (
           <div className="mb-2 flex items-center gap-2">
-            <span className="inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-lg border border-[var(--tj-border)] bg-[var(--tj-surface-muted)] px-2 text-[10px] text-[var(--tj-text-secondary)]">
+            <span className="inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-lg border border-[var(--tj-border)] bg-[var(--tj-surface-muted)] px-2 text-[11px] text-[var(--tj-text-secondary)]">
               <Paperclip className="h-3 w-3 shrink-0" aria-hidden="true" />
               <span className="truncate">{attachment}</span>
               <button
@@ -615,7 +646,7 @@ function Composer({
                 <X className="h-3 w-3" aria-hidden="true" />
               </button>
             </span>
-            <span className="text-[10px] text-[var(--tj-text-tertiary)]">Sample attachment</span>
+            <span className="text-[11px] text-[var(--tj-text-tertiary)]">Sample attachment</span>
           </div>
         )}
 
@@ -634,9 +665,9 @@ function Composer({
               }
             }}
             rows={1}
-            placeholder="Ask TEJAURA to research, plan, build, or review…"
+            placeholder="Ask TEJAURA…"
             aria-label="Message composer"
-            className="tj-scroll block max-h-44 min-h-9 w-full resize-none bg-transparent px-2 py-1.5 text-sm leading-6 text-[var(--tj-text)] outline-none placeholder:text-[var(--tj-text-tertiary)]"
+            className="tj-focus tj-scroll block max-h-44 min-h-9 w-full resize-none bg-transparent px-2 py-1.5 text-sm leading-6 text-[var(--tj-text)] outline-none placeholder:text-[var(--tj-text-tertiary)]"
           />
           <div className="flex items-center justify-between gap-1 px-1 pt-1">
             <div className="flex items-center gap-0.5">
@@ -658,14 +689,14 @@ function Composer({
               >
                 <Paperclip className="h-4 w-4" aria-hidden="true" />
               </IconButton>
-              <div className="relative">
+              <div className="relative" data-agent-menu-root>
                 <button
                   type="button"
                   onClick={onAgentMenu}
                   aria-label="Choose a sample agent"
                   aria-haspopup="menu"
                   aria-expanded={agentMenuOpen}
-                  className="tj-focus inline-flex h-8 items-center gap-1 rounded-md px-2 text-[10px] font-medium text-[var(--tj-text-tertiary)] hover:bg-[var(--tj-surface-muted)] hover:text-[var(--tj-text)]"
+                  className="tj-focus inline-flex h-8 items-center gap-1 rounded-md px-2 text-[11px] font-medium text-[var(--tj-text-tertiary)] hover:bg-[var(--tj-surface-muted)] hover:text-[var(--tj-text)]"
                 >
                   <Bot className="h-3.5 w-3.5" aria-hidden="true" />
                   <span className="hidden sm:inline">{agent}</span>
@@ -674,7 +705,7 @@ function Composer({
               </div>
             </div>
             <div className="flex items-center gap-1">
-              <span className="hidden pr-1 text-[10px] text-[var(--tj-text-tertiary)] sm:block">
+              <span className="hidden pr-1 text-[11px] text-[var(--tj-text-tertiary)] sm:block">
                 Enter to send · Shift+Enter for a new line
               </span>
               {sending ? (
@@ -696,7 +727,7 @@ function Composer({
             </div>
           </div>
         </div>
-        <p className="mt-1.5 text-center text-[10px] text-[var(--tj-text-tertiary)]">
+        <p className="mt-1.5 text-center text-[11px] text-[var(--tj-text-tertiary)]">
           Prototype only. Messages stay in this browser tab. Actions that change things require
           owner approval in the real control plane.
         </p>
