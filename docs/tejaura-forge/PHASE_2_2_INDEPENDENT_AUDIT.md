@@ -1,10 +1,11 @@
 # Phase 2.2 — Independent Prototype Audit
 
 **Status:** Owner-review ready, with the limitations listed at the end.
-**Audit date:** 2026-11-22
+**Audit date:** 2026-12-11
 **Baseline commit:** `0fb7235` (`control-panel-prototype`), with the Phase 2.2 fixes in the working tree.
 **Prototype:** `prototype.html` / `src/prototype/*`
 **Specification:** [`CONTROL_PANEL_UX_BLUEPRINT.md`](./CONTROL_PANEL_UX_BLUEPRINT.md)
+**Permanent QA system:** [`PHASE_2_3_AUTOMATED_QA.md`](./PHASE_2_3_AUTOMATED_QA.md)
 
 This audit was performed independently against the running production build. It does not
 reuse the Phase 2.1 test conclusions. Every result below was produced by loading the

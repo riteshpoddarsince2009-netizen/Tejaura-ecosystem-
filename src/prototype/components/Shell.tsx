@@ -694,6 +694,11 @@ export function Shell({
     <div className="flex h-dvh min-h-0 overflow-hidden bg-[var(--tj-canvas)] text-[var(--tj-text)]">
       <a
         href="#prototype-main"
+        onClick={(event) => {
+          event.preventDefault();
+          mainRef.current?.focus();
+          mainRef.current?.scrollIntoView();
+        }}
         className="tj-skip tj-focus z-[60] rounded-lg bg-[var(--tj-surface)] text-sm font-medium text-[var(--tj-text)] shadow-[var(--tj-shadow)]"
       >
         Skip to main content

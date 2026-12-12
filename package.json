@@ -12,7 +12,13 @@
     "lint": "tsc --noEmit",
     "test": "tsx --test contracts/tests/*.test.ts core/tests/*.test.ts intelligence/tests/*.test.ts control-plane/tests/*.test.ts execution/tests/*.test.ts agents/tests/*.test.ts",
     "dev:prototype": "vite --host 0.0.0.0 --port 12000",
-    "preview:prototype": "vite preview --host 0.0.0.0 --port 12000"
+    "preview:prototype": "vite preview --host 0.0.0.0 --port 12000",
+    "dev:prototype:test": "vite --host 127.0.0.1 --port 4173 --strictPort",
+    "preview:prototype:test": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
+    "test:e2e": "playwright test",
+    "test:e2e:preview": "PLAYWRIGHT_PREVIEW=1 playwright test",
+    "test:e2e:report": "playwright show-report",
+    "test:qa": "npm run lint && npm test && npm run build && npm run test:e2e:preview"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
@@ -29,6 +35,9 @@
     "vite": "^8.3.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
+    "@types/express": "^4.17.21",
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
@@ -36,7 +45,6 @@
     "esbuild": "^0.25.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
-    "typescript": "^7.0.2",
-    "@types/express": "^4.17.21"
+    "typescript": "^7.0.2"
   }
 }

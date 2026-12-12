@@ -8,14 +8,20 @@ approval. No paid third-party AI APIs are allowed.
 
 ## Commands
 
-- Install: `npm install`
+- Install: `npm ci --legacy-peer-deps` (the existing Vite 8 / esbuild 0.25 peer graph requires the flag)
 - Typecheck: `npx tsc --noEmit`
 - Full tests: `npm test` (Node test runner via `tsx --test`; includes `agents/tests/*.test.ts`, `control-plane/tests/*.test.ts`, `execution/tests/*.test.ts`)
 - Single test: `npx tsx --test path/to/file.test.ts`
 - Build: `npm run build`
 - Lint: `npm run lint`
+- Browser tests (dev server): `npm run test:e2e`
+- Browser tests (production build): `npm run build && npm run test:e2e:preview`
+- All local checks: `npm run test:qa`
+- Browser report: `npm run test:e2e:report`
 
 Full tests take ~30s when Docker is available (128 tests). Container tests add ~6–22s each.
+Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the browser once with
+`npx playwright install chromium`.
 
 ## Layout
 
@@ -26,6 +32,7 @@ Full tests take ~30s when Docker is available (128 tests). Container tests add ~
 - `agents/` — Stage 4.6 department agents, delegation engine/store, sandbox executor, model worker
 - `control-plane/` — SQLite store, orchestrator, Express API, management services
 - `src/` — mobile-first React control plane UI
+- `tests/e2e/` — Playwright interaction, responsive, and accessibility tests
 - `workers/airllm/` — Python AirLLM worker
 
 ## Conventions
@@ -74,17 +81,31 @@ Full tests take ~30s when Docker is available (128 tests). Container tests add ~
   `allow_partial_dependencies`) are forbidden in agent/owner context.
 - The deterministic CEO planner is authoritative. The AirLLM model worker is not
   on the delegation decision path.
-- Known blockers: no real GPU inference test; `bun.lock` exists but there is no
-  `package-lock.json`, so `npm audit` cannot run and Bun is not installed; sandbox
-  image tag is not digest-pinned; and there is no workspace disk quota.
+- Known blockers: no real GPU inference test; Bun is not installed; the existing
+  Vite 8 / esbuild peer graph requires `--legacy-peer-deps`; sandbox image tag is
+  not digest-pinned; and there is no workspace disk quota.
 - The ten department agents include a bounded `research` agent that uses only
   supplied sources and reports evidence gaps; it performs no external collection.
 - UI entry point: `src/components/AIWorkforceView.tsx` under the `workforce` tab.
+
+## Phase 2.3 QA Notes
+
+- Report: `docs/tejaura-forge/PHASE_2_3_AUTOMATED_QA.md`.
+- Browser tests live in `tests/e2e/`; `playwright.config.ts` starts Vite on port 4173.
+- Use accessible roles, labels, and names in new tests. Avoid CSS-class selectors except for
+  layout measurements.
+- `@axe-core/playwright` scans run with WCAG 2.0/2.1/2.2 A and AA tags. They supplement, but do
+  not replace, manual accessibility review.
+- CI workflow: `.github/workflows/phase-2-3-qa.yml`. It runs typecheck, unit tests, production
+  build, and the browser suite against the production preview.
+- Browser tests are Chromium-only. Do not describe a green run as full WCAG conformance or
+  cross-browser certification.
 
 ## Verification Checklist
 
 1. `npx tsc --noEmit`
 2. `npm test`
 3. `npm run build`
-4. If Docker is available, confirm `execution/tests/stage46-sandbox.test.ts` and
+4. `npm run test:e2e:preview` for the prototype UI
+5. If Docker is available, confirm `execution/tests/stage46-sandbox.test.ts` and
    `execution/tests/stage46-executor-integration.test.ts` actually ran (not skipped).

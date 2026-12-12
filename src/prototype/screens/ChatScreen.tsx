@@ -693,7 +693,7 @@ function Composer({
                 <button
                   type="button"
                   onClick={onAgentMenu}
-                  aria-label="Choose a sample agent"
+                  aria-label={`Choose a sample agent: ${agent}`}
                   aria-haspopup="menu"
                   aria-expanded={agentMenuOpen}
                   className="tj-focus inline-flex h-8 items-center gap-1 rounded-md px-2 text-[11px] font-medium text-[var(--tj-text-tertiary)] hover:bg-[var(--tj-surface-muted)] hover:text-[var(--tj-text)]"
