@@ -33,6 +33,14 @@ export default defineConfig(() => {
         '@': path.resolve(import.meta.dirname, '.'),
       },
     },
+    build: {
+      rollupOptions: {
+        input: {
+          main: path.resolve(__dirname, 'index.html'),
+          prototype: path.resolve(__dirname, 'prototype.html'),
+        },
+      },
+    },
     server: {
       // AI Studio preview hostnames are assigned dynamically.
       allowedHosts: true as const,
@@ -41,6 +49,9 @@ export default defineConfig(() => {
       hmr: process.env.DISABLE_HMR !== 'true',
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
+    },
+    preview: {
+      allowedHosts: true as const,
     },
   };
 });

@@ -145,6 +145,18 @@ lifecycle needs. See [ADRs](ARCHITECTURE_DECISION_RECORDS.md).
 | [EXISTING_STAGE46_GAP_ANALYSIS.md](EXISTING_STAGE46_GAP_ANALYSIS.md) | What Stage 4.6 actually implements, what is tested, and what is missing for FORGE |
 | [ARCHITECTURE_DECISION_RECORDS.md](ARCHITECTURE_DECISION_RECORDS.md) | Major decisions, alternatives considered, and consequences |
 
+### Phase 2.4 integration design
+
+These documents connect the completed chat-first prototype to the existing Stage 4.6
+backend. They are architecture and planning only; they do not implement a live integration.
+
+| Document | What it answers |
+|---|---|
+| [PHASE_2_4_BACKEND_INTEGRATION_ARCHITECTURE.md](PHASE_2_4_BACKEND_INTEGRATION_ARCHITECTURE.md) | What exists, what the prototype needs, and how the new domains fit the existing governance kernel |
+| [PHASE_2_4_API_CONTRACTS.md](PHASE_2_4_API_CONTRACTS.md) | Versioned endpoint contracts, schemas, errors, pagination, idempotency, SSE, and validation |
+| [PHASE_2_4_SECURITY_DESIGN.md](PHASE_2_4_SECURITY_DESIGN.md) | Threat model, auth, CSRF, RBAC, approvals, secrets, model safety, sandbox, audit, and residual risks |
+| [PHASE_2_4_DATA_MODEL_AND_ROLLOUT.md](PHASE_2_4_DATA_MODEL_AND_ROLLOUT.md) | Existing schema, additive migrations, retention, backup, and phases 2.5–2.11 |
+
 ---
 
 ## 6. Current baseline and honest limits
