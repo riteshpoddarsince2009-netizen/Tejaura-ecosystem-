@@ -145,6 +145,40 @@ lifecycle needs. See [ADRs](ARCHITECTURE_DECISION_RECORDS.md).
 | [EXISTING_STAGE46_GAP_ANALYSIS.md](EXISTING_STAGE46_GAP_ANALYSIS.md) | What Stage 4.6 actually implements, what is tested, and what is missing for FORGE |
 | [ARCHITECTURE_DECISION_RECORDS.md](ARCHITECTURE_DECISION_RECORDS.md) | Major decisions, alternatives considered, and consequences |
 
+### Core-first implementation set
+
+These documents translate the target architecture into the first reusable core build. They
+are planning only; no production code is changed.
+
+| Document | What it answers |
+|---|---|
+| [core/README.md](core/README.md) | Status labels, baseline, build order, and document index |
+| [core/01_CORE_MASTER_ARCHITECTURE.md](core/01_CORE_MASTER_ARCHITECTURE.md) | Target layers, boundaries, deployment topology, and invariants |
+| [core/02_CORE_MODULE_MAP.md](core/02_CORE_MODULE_MAP.md) | Every module, responsibility, interface, dependency, and ownership rule |
+| [core/03_CORE_DATA_MODEL_PLAN.md](core/03_CORE_DATA_MODEL_PLAN.md) | Entities, keys, ownership, versioning, isolation, and migrations |
+| [core/04_CORE_API_AND_EVENT_CONTRACTS.md](core/04_CORE_API_AND_EVENT_CONTRACTS.md) | HTTP conventions, endpoints, events, idempotency, ETag, and SSE |
+| [core/05_AI_PROVIDER_ABSTRACTION.md](core/05_AI_PROVIDER_ABSTRACTION.md) | Provider registry, adapters, capabilities, credentials, and routing |
+| [core/06_BUSINESS_OPERATING_WORKFLOW.md](core/06_BUSINESS_OPERATING_WORKFLOW.md) | Opportunity-to-operations lifecycle, evidence, and owner gates |
+| [core/07_AGENT_INTEGRATION_PLAN.md](core/07_AGENT_INTEGRATION_PLAN.md) | Passports, execution paths, delegation, evaluation, and phases |
+| [core/08_SECURITY_AND_APPROVAL_MATRIX.md](core/08_SECURITY_AND_APPROVAL_MATRIX.md) | Authority levels, action matrix, controls, and residual risks |
+| [core/09_CORE_PHASED_IMPLEMENTATION_ROADMAP.md](core/09_CORE_PHASED_IMPLEMENTATION_ROADMAP.md) | Dependency-ordered M0–M12 milestones and gates |
+| [core/10_PHASE_2_4_AUDIT_REMEDIATION_PLAN.md](core/10_PHASE_2_4_AUDIT_REMEDIATION_PLAN.md) | Exact H1–H6 fixes, files, tests, and definition of done |
+
+### Design authority set
+
+These documents define the mandatory visual and interaction direction for the entire
+ecosystem. They are design specifications and a standalone review artifact; no production
+UI is changed.
+
+| Document | What it answers |
+|---|---|
+| [design/README.md](design/README.md) | Design status, document index, review screens, and approval gates |
+| [design/00_DESIGN_DIRECTION.md](design/00_DESIGN_DIRECTION.md) | Brand idea, visual principles, main experience, workspace identities, interaction, motion, and voice |
+| [design/01_DESIGN_SYSTEM.md](design/01_DESIGN_SYSTEM.md) | Colour, typography, spacing, radii, elevation, motion, components, and accessibility standards |
+| [design/02_SCREEN_AND_FLOW_SPECS.md](design/02_SCREEN_AND_FLOW_SPECS.md) | Shell, workspace compositions, approval/provider/mission flows, and responsive rules |
+| [design/03_ACCESSIBILITY_AND_RESPONSIVE_REVIEW.md](design/03_ACCESSIBILITY_AND_RESPONSIVE_REVIEW.md) | Automated axe evidence, contrast decisions, keyboard model, and known limitations |
+| [design/preview.html](design/preview.html) | Standalone review artifact with six screens, light/dark, and mobile frame |
+
 ### Phase 2.4 integration design
 
 These documents connect the completed chat-first prototype to the existing Stage 4.6
@@ -201,7 +235,9 @@ evidence table.
 4. [SECURITY_AND_GOVERNANCE_MODEL.md](SECURITY_AND_GOVERNANCE_MODEL.md) — non-negotiable
    controls.
 5. [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md) — dependency-aware execution.
-6. The remaining component documents for implementation detail.
+6. [design/README.md](design/README.md) — mandatory UI/UX direction, system, screens, and
+   review evidence.
+7. The remaining component documents for implementation detail.
 
 ---
 
@@ -214,6 +250,7 @@ This specification does **not** authorise:
 - deploying or merging anything;
 - adding paid API dependencies;
 - downloading model weights;
+- building department UI before the design direction is approved;
 - claiming benchmark or security results that were not executed.
 
 The next engineering action is Phase 0: baseline verification and gap closure, followed by

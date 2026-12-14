@@ -101,6 +101,34 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
 - Browser tests are Chromium-only. Do not describe a green run as full WCAG conformance or
   cross-browser certification.
 
+## Core-First Planning Notes
+
+- The Phase 2.5 core-first document set lives in `docs/tejaura-forge/core/`.
+- It is planning only. The six Phase 2.4 HIGH findings remain open until code and tests
+  prove them.
+- The proposed first milestone is M1 — Phase 2.4 remediation and contract freeze. Do not
+  start M2 conversation persistence until M1 is explicitly approved.
+- Current verified baseline: `npx tsc --noEmit` passes; `npm test` = 128 tests, 120 pass,
+  0 fail, 8 skipped when Docker is unavailable.
+- Preserve the existing `/api` owner API. New core domains use `/api/v1`; do not create
+  duplicate write paths for existing resources.
+
+## Design Authority Notes
+
+- The mandatory UI/UX direction lives in `docs/tejaura-forge/design/`. It is a core product
+  requirement, not final styling.
+- The design language is **Atelier Instrument**: warm paper, graphite ink, one ember signal,
+  verdigris for verified evidence, editorial hierarchy, and instrument-like readouts.
+- Review artifact: `docs/tejaura-forge/design/preview.html`. It is standalone and covers six
+  screens, light/dark themes, and a mobile frame.
+- Do not build department UI before the owner approves the direction, system, screens, and
+  mobile composition.
+- Do not replace the direction with a generic chat template, a metric-card grid, gradients,
+  glassmorphism, or an imitation of another product’s interface.
+- Automated accessibility evidence is in
+  `docs/tejaura-forge/design/03_ACCESSIBILITY_AND_RESPONSIVE_REVIEW.md`; it is not a manual
+  certification. Keep the 390px no-overflow check and axe pass when the artifact changes.
+
 ## Verification Checklist
 
 1. `npx tsc --noEmit`
