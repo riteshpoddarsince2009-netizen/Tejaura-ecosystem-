@@ -13,6 +13,7 @@ import type {
 export const WORKSPACES: Workspace[] = [
   { id: 'command', label: 'Work', icon: 'grid', description: 'Mission canvas and owner briefing' },
   { id: 'project', label: 'Projects', icon: 'folder', description: 'Portfolio and project evidence' },
+  { id: 'operations', label: 'Ops', icon: 'activity', description: 'Product teams, schedules, incidents, and central coordination' },
   { id: 'research', label: 'Research', icon: 'search', description: 'Sources, claims, and gaps' },
   { id: 'studio', label: 'Studios', icon: 'palette', description: 'Design and creative canvases' },
   { id: 'agents', label: 'Agents', icon: 'bot', description: 'Agent passports and authority' },
@@ -60,6 +61,11 @@ export const SCREEN_META: Record<ScreenId, { eyebrow: string; title: string; des
     eyebrow: 'Intelligence',
     title: 'AI Connections',
     description: 'Connect providers, verify credentials, discover models, and keep every key in the Secret Vault.',
+  },
+  operations: {
+    eyebrow: 'Company operations',
+    title: 'Operations Control',
+    description: 'Coordinate product teams, schedules, incidents, and evidence across every registered product.',
   },
 };
 

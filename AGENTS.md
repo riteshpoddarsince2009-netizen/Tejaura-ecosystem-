@@ -139,7 +139,7 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
   backend and streaming API usage in `src/forge`.
 - `tests/e2e/forge.spec.ts` covers route headings, one `h1`, no overflow, command palette,
   evidence and approvals sheets, theme switching, mobile context, and axe WCAG 2.2 AA.
-- Full browser suite: 88 Playwright tests pass. `npm run build` emits both forge entries.
+- Full browser suite: 91 Playwright tests pass. `npm run build` emits both forge entries.
 - Do not rewrite the Stage 4.6 application, change auth or production paths, deploy, merge,
   use paid APIs, or download model weights for this phase.
 - Report: `docs/tejaura-forge/PHASE_2_5A_VISUAL_CONSTRUCTION.md`.
@@ -158,7 +158,7 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
   path segment.
 - Four tabs: Connections, Model registry, Secret Vault, Routing preview. The add-connection
   sheet is a sample flow with a focus trap, Escape close, and focus restore.
-- Playwright coverage is in `tests/e2e/forge.spec.ts`; the full browser suite is 88 tests.
+- Playwright coverage is in `tests/e2e/forge.spec.ts`; the full browser suite is 91 tests.
 
 ## Verification Checklist
 
@@ -168,3 +168,23 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
 4. `npm run test:e2e:preview` for the prototype UI
 5. If Docker is available, confirm `execution/tests/stage46-sandbox.test.ts` and
    `execution/tests/stage46-executor-integration.test.ts` actually ran (not skipped).
+
+
+## Product Operations Prototype Notes
+
+- `#operations` is a primary workspace in `src/forge/` with three tabs: Central Operations,
+  Product Operations, and Team Workspace. It is reachable from the rail, the mobile bar, and
+  the hash route.
+- Sample data lives in `src/forge/operations-data.ts`; styles in
+  `src/forge/operations.css`, imported by `OperationsScreen.tsx`.
+- The UI is sample data only. It makes no monitoring, scheduling, deployment, provider, or
+  credential request. Every product, team, task, schedule, incident, and report is labelled
+  as sample.
+- Health states include `unknown` and `not-connected`. Do not collapse them into `healthy`.
+- Product/team isolation, owner gates, and the no-self-approval rule are described in
+  `docs/tejaura-forge/product-operations/04_PERMISSIONS_AND_OWNER_AUTHORITY.md`.
+- The package does not implement the registry, scheduler, incident routes, or migrations.
+  Phase PO-1 may start only after the owner review in
+  `docs/tejaura-forge/product-operations/09_REVIEW_CHECKLIST.md`.
+- Forge Playwright coverage is in `tests/e2e/forge.spec.ts`; the forge suite now includes
+  `#operations` route, tab switching, mobile overflow, and axe checks.

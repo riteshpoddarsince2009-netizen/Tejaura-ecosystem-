@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import {
+  Activity,
   AlertTriangle,
   ArrowUp,
   Bot,
@@ -27,6 +28,7 @@ export function cn(...values: Array<string | false | null | undefined>): string 
 }
 
 const ICONS = {
+  activity: Activity,
   grid: Grid2X2,
   key: KeyRound,
   folder: Folder,

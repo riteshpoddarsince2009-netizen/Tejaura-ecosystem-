@@ -11,6 +11,7 @@ const ROUTES = [
   { hash: '#agents', heading: 'Agent Control' },
   { hash: '#settings', heading: 'Settings & Security' },
   { hash: '#connections', heading: 'AI Connections' },
+  { hash: '#operations', heading: 'Operations Control' },
 ];
 
 async function open(page: import('@playwright/test').Page, hash = '#command') {
@@ -94,6 +95,24 @@ test.describe('Phase 2.5A forge app', () => {
     await expect(page.getByRole('status')).toContainText('Sample only');
   });
 
+  test('Operations switches product and team workspaces without losing the sample boundary', async ({ page }) => {
+    await open(page, '#operations');
+
+    await expect(page.getByText('Product portfolio')).toBeVisible();
+    await page.getByRole('tab', { name: /Product Operations/ }).click();
+    await expect(page.getByRole('heading', { name: 'AI ATLAS', level: 2 })).toBeVisible();
+
+    await page.getByRole('group', { name: 'Select product' }).getByRole('button', { name: /TEJAURA Launcher/ }).click();
+    await expect(page.getByRole('heading', { name: 'TEJAURA Launcher', level: 2 })).toBeVisible();
+    await expect(page.getByText('Windows ARM crash in native bridge')).toBeVisible();
+
+    await page.getByRole('tab', { name: /Team Workspace/ }).click();
+    await expect(page.getByRole('heading', { name: 'AI ATLAS Operations Team', level: 2 })).toBeVisible();
+    await page.getByRole('group', { name: 'Select team' }).getByRole('button', { name: /TEJAURA Launcher Operations Team/ }).click();
+    await expect(page.getByRole('heading', { name: 'TEJAURA Launcher Operations Team', level: 2 })).toBeVisible();
+    await expect(page.getByText('Owner approval remains required for production and cross-product changes')).toBeVisible();
+  });
+
   test('axe WCAG 2.2 AA scan passes on every route', async ({ page }) => {
     for (const route of ROUTES) {
       await open(page, route.hash);
@@ -133,6 +152,17 @@ test.describe('Phase 2.5A mobile', () => {
 
   test('mobile AI Connections has no overflow and passes axe', async ({ page }) => {
     await open(page, '#connections');
+    const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(scrollWidth).toBeLessThanOrEqual(390);
+
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+  });
+
+  test('mobile Operations has no overflow and passes axe', async ({ page }) => {
+    await open(page, '#operations');
     const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(scrollWidth).toBeLessThanOrEqual(390);
 

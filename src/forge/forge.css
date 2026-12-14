@@ -112,7 +112,7 @@ h1, h2, h3, h4, p { margin: 0; }
 .tj-rail {
   background: var(--tj-surface); border-right: 1px solid var(--tj-line);
   display: flex; flex-direction: column; align-items: center; gap: 4px;
-  padding: 12px 8px; min-height: 0;
+  padding: 12px 8px; min-height: 0; overflow-y: auto; scrollbar-width: thin;
 }
 .tj-rail-mark {
   width: 36px; height: 36px; display: grid; place-items: center;
@@ -493,8 +493,8 @@ h1, h2, h3, h4, p { margin: 0; }
   }
   .tj-mobile-bar button {
     border: 0; background: transparent; color: var(--tj-ink-3); display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 3px; min-width: 56px; min-height: 44px;
-    font-size: 9px; border-radius: var(--tj-radius-sm);
+    align-items: center; justify-content: center; gap: 3px; min-width: 44px; min-height: 44px;
+    font-size: 8px; border-radius: var(--tj-radius-sm);
   }
   .tj-mobile-bar button.is-active { color: var(--tj-ember); background: var(--tj-ember-soft); }
   .tj-topbar { height: 56px; flex-basis: 56px; padding: 0 16px; }

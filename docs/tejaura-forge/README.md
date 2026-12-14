@@ -242,7 +242,39 @@ evidence table.
 
 ---
 
-## 7. Reading order
+## 7. Prototype package: Product Operations
+
+The Product Operations package extends the architecture from product building into
+multi-product operation. It is a design and representative-UI package, not an operating
+system.
+
+- [product-operations/README.md](product-operations/README.md) — package index and non-claims.
+- [product-operations/00_ARCHITECTURE.md](product-operations/00_ARCHITECTURE.md) — three-layer
+  model, lifecycle, and failure philosophy.
+- [product-operations/01_PRODUCT_AND_TEAM_REGISTRY.md](product-operations/01_PRODUCT_AND_TEAM_REGISTRY.md)
+  — product profile, team registry, role catalog, and isolation.
+- [product-operations/02_SCHEDULING_AND_TASK_ORCHESTRATION.md](product-operations/02_SCHEDULING_AND_TASK_ORCHESTRATION.md)
+  — recurring work, dependencies, evidence, and escalation.
+- [product-operations/03_MONITORING_AND_INCIDENT_MANAGEMENT.md](product-operations/03_MONITORING_AND_INCIDENT_MANAGEMENT.md)
+  — real signals, incident lifecycle, recovery, and severity.
+- [product-operations/04_PERMISSIONS_AND_OWNER_AUTHORITY.md](product-operations/04_PERMISSIONS_AND_OWNER_AUTHORITY.md)
+  — product-scoped permissions and owner gates.
+- [product-operations/05_DATA_MODEL_AND_API.md](product-operations/05_DATA_MODEL_AND_API.md)
+  — additive migrations, routes, and audit events.
+- [product-operations/06_INTEGRATION_WITH_CONNECTIONS_AND_MODELS.md](product-operations/06_INTEGRATION_WITH_CONNECTIONS_AND_MODELS.md)
+  — AI Connections and model health.
+- [product-operations/07_UI_SPEC.md](product-operations/07_UI_SPEC.md) — Central Operations,
+  Product Operations, and Team Workspace.
+- [product-operations/08_IMPLEMENTATION_PLAN.md](product-operations/08_IMPLEMENTATION_PLAN.md)
+  — phased plan, gates, and rollback.
+- [product-operations/09_REVIEW_CHECKLIST.md](product-operations/09_REVIEW_CHECKLIST.md)
+  — owner decisions required before implementation.
+
+The representative UI is at `/forge-app.html#operations`. It uses sample products, teams,
+tasks, schedules, incidents, and reports. It makes no monitoring, deployment, provider, or
+credential request.
+
+## 8. Reading order
 
 1. [MASTER_ARCHITECTURE.md](MASTER_ARCHITECTURE.md) — target shape and boundaries.
 2. [EXISTING_STAGE46_GAP_ANALYSIS.md](EXISTING_STAGE46_GAP_ANALYSIS.md) — what already
@@ -259,7 +291,7 @@ evidence table.
 
 ---
 
-## 8. Scope boundary
+## 9. Scope boundary
 
 This specification does **not** authorise:
 

@@ -12,8 +12,9 @@ import { StudioScreen } from './screens/StudioScreen.tsx';
 import { AgentControlScreen } from './screens/AgentControlScreen.tsx';
 import { SettingsSecurityScreen } from './screens/SettingsSecurityScreen.tsx';
 import { ConnectionsScreen } from './screens/ConnectionsScreen.tsx';
+import { OperationsScreen } from './screens/OperationsScreen.tsx';
 
-const SCREEN_IDS: ScreenId[] = ['command', 'project', 'research', 'studio', 'agents', 'settings', 'connections'];
+const SCREEN_IDS: ScreenId[] = ['command', 'project', 'research', 'studio', 'agents', 'settings', 'connections', 'operations'];
 
 function readScreen(): ScreenId {
   const hash = window.location.hash.replace(/^#\/?/, '');
@@ -125,6 +126,8 @@ export default function ForgeApp() {
       <AgentControlScreen agentId={selectedAgentId} onSelectAgent={setSelectedAgentId} onToast={showToast} />
     ) : screen === 'connections' ? (
       <ConnectionsScreen onBack={() => navigate('settings')} onToast={showToast} />
+    ) : screen === 'operations' ? (
+      <OperationsScreen onToast={showToast} />
     ) : (
       <SettingsSecurityScreen
         theme={theme}

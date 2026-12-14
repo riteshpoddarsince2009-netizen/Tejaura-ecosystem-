@@ -212,6 +212,26 @@ function ContextPanel({
         </>
       )}
 
+      {screen === 'operations' && (
+        <>
+          <div className="tj-index-section">
+            <p className="tj-index-label">Operations views</p>
+            <button className="tj-index-row" type="button"><strong>Central Operations</strong><small>4 products · 4 teams · 2 incidents</small></button>
+            <button className="tj-index-row" type="button"><strong>Product Operations</strong><small>Atlas · Launcher · site · platform</small></button>
+            <button className="tj-index-row" type="button"><strong>Team Workspace</strong><small>Roles · agents · schedule · knowledge</small></button>
+          </div>
+          <div className="tj-index-section">
+            <p className="tj-index-label">Owner gates</p>
+            <button className="tj-index-row" type="button"><strong>Production deploy</strong><small>Launcher · waiting approval</small></button>
+            <button className="tj-index-row" type="button"><strong>Certificate renewal</strong><small>Launcher · owner approval</small></button>
+          </div>
+          <div className="tj-index-section">
+            <p className="tj-index-label">Boundary</p>
+            <button className="tj-index-row" type="button" onClick={() => onNavigate('settings')}><strong>Owner authority</strong><small>Back to Settings &amp; Security</small></button>
+          </div>
+        </>
+      )}
+
       <div className="tj-context-footer">
         <button className="tj-approval-link" type="button" onClick={onOpenApprovals}>
           <span>Approvals</span>
