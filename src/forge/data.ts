@@ -19,6 +19,12 @@ export const WORKSPACES: Workspace[] = [
   { id: 'settings', label: 'Settings', icon: 'settings', description: 'Security, providers, and boundaries' },
 ];
 
+export const SECONDARY_WORKSPACES: Workspace[] = [
+  { id: 'connections', label: 'AI', icon: 'key', description: 'Connections, models, and Secret Vault references' },
+];
+
+export const ALL_WORKSPACES: Workspace[] = [...WORKSPACES, ...SECONDARY_WORKSPACES];
+
 export const SCREEN_META: Record<ScreenId, { eyebrow: string; title: string; description: string }> = {
   command: {
     eyebrow: 'Owner workspace',
@@ -49,6 +55,11 @@ export const SCREEN_META: Record<ScreenId, { eyebrow: string; title: string; des
     eyebrow: 'Governance',
     title: 'Settings & Security',
     description: 'Appearance, approvals, providers, and the owner authority boundary.',
+  },
+  connections: {
+    eyebrow: 'Intelligence',
+    title: 'AI Connections',
+    description: 'Connect providers, verify credentials, discover models, and keep every key in the Secret Vault.',
   },
 };
 

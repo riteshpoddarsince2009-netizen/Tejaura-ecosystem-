@@ -34,7 +34,7 @@ The workbench exposes four real stages. Each stage reports only what was built a
 |---|---|---|
 | A | Design foundation | **VERIFIED** — Atelier Instrument identity, tokens, type, spacing, components, motion |
 | B | Application shell | **VERIFIED** — command rail, contextual index, work canvas, topbar, composer, responsive navigation |
-| C | Representative workspaces | **VERIFIED** — six screens with distinct canvases and readouts; no premature department build-out |
+| C | Representative workspaces | **VERIFIED** — six primary screens plus the AI Connections sample surface; no premature department build-out |
 | D | Visual quality | **VERIFIED** — rendered screenshots, desktop/mobile inspection, automated checks |
 
 The workbench defaults to Stage D, because that is the current stage. The owner can select
@@ -42,7 +42,7 @@ any stage to see its summary, completed items, relevant files, and design decisi
 
 ---
 
-## 3. Six workspaces
+## 3. Six primary workspaces plus AI Connections
 
 | Workspace | Main surface | Primary decision |
 |---|---|---|
@@ -68,7 +68,7 @@ The screens are not generic dashboard templates. Each has a different compositio
 
 | Interaction | Behaviour |
 |---|---|
-| Rail and mobile bar | Switch between the six workspaces |
+| Rail and mobile bar | Switch between the six primary workspaces; AI Connections is reachable from the rail, Settings, and `#connections` |
 | Command palette | `Ctrl+K` / `Cmd+K`; search workspaces; `Escape` closes |
 | Evidence chip | Opens an evidence detail sheet with source, recorded date, tone, and a sample-only boundary |
 | Approval action | Opens a sample approvals sheet; approve/reject shows a toast and changes no state |
@@ -108,7 +108,7 @@ Run on 22 November 2026 in the repository workspace.
 | TypeScript | `npx tsc --noEmit` | Pass |
 | Unit and contract tests | `npm test` | 130 tests, 122 pass, 8 skipped, 0 fail |
 | Production build | `npm run build` | Pass; `forge.html` and `forge-app.html` emitted |
-| Browser regression | `npm run test:e2e:preview` | 85 Playwright tests, 85 pass |
+| Browser regression | `npm run test:e2e:preview` | 88 Playwright tests, 88 pass |
 | axe WCAG 2.2 AA | Playwright + `@axe-core/playwright` | 0 violations across six desktop routes, 390px mobile, and the workbench |
 | 390px overflow | Browser measurement | `scrollWidth = 390`; no horizontal overflow |
 | Backend boundary | `contracts/tests/phase-2-5a-ui-boundary.test.ts` | Pass; no backend or streaming API usage |

@@ -99,7 +99,7 @@ export const BUILD_STAGES: BuildStage[] = [
     summary: 'Command rail, contextual index, work canvas, topbar, composer, and responsive navigation.',
     status: 'verified',
     items: [
-      { label: 'Command rail', detail: 'Six workspaces, approvals count, owner identity', status: 'verified' },
+      { label: 'Command rail', detail: 'Six primary workspaces plus AI Connections, approvals count, owner identity', status: 'verified' },
       { label: 'Contextual index', detail: 'Per-workspace index, search, active row rule', status: 'verified' },
       { label: 'Work canvas', detail: 'Mission header, briefing, decision, composer', status: 'verified' },
       { label: 'Workstream', detail: 'Next gate, live tasks, evidence coverage', status: 'verified' },
@@ -167,7 +167,7 @@ export const QUALITY_CHECKS: QualityCheck[] = [
   { label: 'TypeScript', detail: 'npx tsc --noEmit · pass', status: 'pass' },
   { label: 'Unit and contract tests', detail: '130 tests · 122 pass · 8 skipped · 0 fail', status: 'pass' },
   { label: 'Production build', detail: 'Vite build · index, prototype, forge, forge-app', status: 'pass' },
-  { label: 'Browser regression', detail: '85 Playwright tests · 85 pass', status: 'pass' },
-  { label: 'axe WCAG 2.2 AA', detail: '6 desktop routes + 390px mobile + workbench · 0 violations', status: 'pass' },
+  { label: 'Browser regression', detail: '88 Playwright tests · 88 pass', status: 'pass' },
+  { label: 'axe WCAG 2.2 AA', detail: '7 desktop routes + 390px mobile + workbench · 0 violations', status: 'pass' },
   { label: '390px overflow', detail: 'scrollWidth 390 · no horizontal overflow', status: 'pass' },
 ];

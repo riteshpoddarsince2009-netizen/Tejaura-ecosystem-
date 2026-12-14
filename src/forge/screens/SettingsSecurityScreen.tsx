@@ -1,6 +1,6 @@
 import { LockKeyhole, ShieldCheck, Unplug } from 'lucide-react';
 import { AUDIT_FINDINGS } from '../construction.ts';
-import { SAMPLE_PROVIDERS as PROVIDERS } from '../data.ts';
+import { SAMPLE_CONNECTIONS } from '../connections-data.ts';
 import { Button, SectionHead, StatusPill, Toggle } from '../components/Ui.tsx';
 import type { Theme } from '../types.ts';
 
@@ -11,6 +11,7 @@ interface SettingsSecurityScreenProps {
   onToggleCompact: () => void;
   reducedMotion: boolean;
   onToggleReducedMotion: () => void;
+  onOpenConnections: () => void;
   onToast: (message: string) => void;
 }
 
@@ -21,6 +22,7 @@ export function SettingsSecurityScreen({
   onToggleCompact,
   reducedMotion,
   onToggleReducedMotion,
+  onOpenConnections,
   onToast,
 }: SettingsSecurityScreenProps) {
   return (
@@ -101,19 +103,30 @@ export function SettingsSecurityScreen({
       </div>
 
       <div className="tj-section">
-        <SectionHead title="AI provider connections" action={<Button variant="quiet" onClick={() => onToast('Sample only — no provider was added.')}>Add local provider</Button>} />
+        <SectionHead
+          title="AI Connections"
+          action={
+            <Button variant="primary" onClick={onOpenConnections}>
+              <LockKeyhole size={13} aria-hidden="true" /> Open AI Connections
+            </Button>
+          }
+        />
+        <p className="tj-system-note" style={{ marginTop: 0, marginBottom: 12 }}>
+          Provider-independent connections, discovered models, and Secret Vault references. Open the dedicated
+          workspace to add Groq, Google Gemini, a custom provider, or a local endpoint.
+        </p>
         <div className="tj-ledger">
-          {PROVIDERS.map((provider) => (
-            <div className="tj-ledger-row" key={provider.id}>
-              <span className="date">{provider.kind.toUpperCase()}</span>
+          {SAMPLE_CONNECTIONS.map((connection) => (
+            <div className="tj-ledger-row" key={connection.id}>
+              <span className="date">{connection.providerLabel.toUpperCase()}</span>
               <span>
-                <strong>{provider.name}</strong>
-                <small>{provider.endpoint} · {provider.roles}</small>
+                <strong>{connection.name}</strong>
+                <small>{connection.endpoint || 'Endpoint not configured'} · {connection.modelCount} models</small>
               </span>
-              <span className="owner">{provider.capabilities.join(' · ') || 'No capabilities'}</span>
+              <span className="owner">{connection.capabilities.join(' · ') || 'No verified capabilities'}</span>
               <span className="state">
-                <StatusPill tone={provider.status === 'Healthy' ? 'ok' : provider.status === 'Degraded' ? 'wait' : 'neutral'}>
-                  {provider.status}
+                <StatusPill tone={connection.health === 'healthy' ? 'ok' : connection.health === 'degraded' || connection.health === 'needs-validation' ? 'wait' : 'neutral'}>
+                  {connection.health === 'needs-validation' ? 'Needs validation' : connection.health}
                 </StatusPill>
               </span>
             </div>

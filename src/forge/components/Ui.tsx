@@ -11,6 +11,7 @@ import {
   FileText,
   Folder,
   Grid2X2,
+  KeyRound,
   Palette,
   Plus,
   Search,
@@ -27,6 +28,7 @@ export function cn(...values: Array<string | false | null | undefined>): string 
 
 const ICONS = {
   grid: Grid2X2,
+  key: KeyRound,
   folder: Folder,
   search: Search,
   palette: Palette,

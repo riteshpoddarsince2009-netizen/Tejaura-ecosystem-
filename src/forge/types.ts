@@ -1,4 +1,4 @@
-export type ScreenId = 'command' | 'project' | 'research' | 'studio' | 'agents' | 'settings';
+export type ScreenId = 'command' | 'project' | 'research' | 'studio' | 'agents' | 'settings' | 'connections';
 export type Theme = 'light' | 'dark';
 export type CommandMode = 'Ask' | 'Plan' | 'Build' | 'Review';
 export type TaskState = 'done' | 'running' | 'waiting';
@@ -78,4 +78,62 @@ export interface Approval {
   environment: string;
   risk: string;
   age: string;
+}
+
+export type ProviderId = 'groq' | 'google-gemini' | 'openai-compatible' | 'local-openai-compatible' | 'custom';
+export type ConnectionHealth = 'healthy' | 'degraded' | 'needs-validation' | 'invalid' | 'disabled';
+export type ValidationStage = 'complete' | 'not-run' | 'failed' | 'unsupported';
+export type MetadataSource = 'discovered' | 'owner' | 'unknown';
+
+export interface ProviderConnection {
+  id: string;
+  providerId: ProviderId;
+  providerLabel: string;
+  name: string;
+  endpoint: string;
+  secretRef: string;
+  health: ConnectionHealth;
+  modelCount: number;
+  lastValidated: string;
+  capabilities: string[];
+  notes: string;
+  validation: Array<{ label: string; state: ValidationStage; detail: string }>;
+}
+
+export interface RegisteredModel {
+  id: string;
+  connectionId: string;
+  providerLabel: string;
+  providerModelId: string;
+  name: string;
+  verification: 'verified' | 'owner-provided' | 'unknown';
+  capabilities: Array<{ label: string; source: MetadataSource }>;
+  contextWindow: number | null;
+  contextSource: MetadataSource;
+  parameterCount: string | null;
+  parameterSource: MetadataSource;
+  health: 'healthy' | 'degraded' | 'offline' | 'unknown';
+  availability: string;
+  lastValidated: string;
+  limitations: string[];
+  preference: string;
+}
+
+export interface VaultReference {
+  id: string;
+  key: string;
+  connectionId: string;
+  connectionName: string;
+  scope: string;
+  status: 'active' | 'needs-rotation' | 'missing';
+  lastRotated: string;
+  masked: string;
+}
+
+export interface RoutingAssignment {
+  taskClass: string;
+  modelId: string;
+  modelName: string;
+  priority: number;
+  reason: string;
 }

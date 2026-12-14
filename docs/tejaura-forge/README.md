@@ -180,6 +180,23 @@ UI is changed.
 | [design/preview.html](design/preview.html) | Standalone review artifact with six screens, light/dark, and mobile frame |
 | [PHASE_2_5A_VISUAL_CONSTRUCTION.md](PHASE_2_5A_VISUAL_CONSTRUCTION.md) | Running construction workbench, six-screen prototype, screenshots, and verification evidence |
 
+### AI Connections foundation
+
+These documents define the provider-independent connection, model registry, Secret Vault,
+and routing-preview design. They are architecture and a representative sample-data UI; no
+backend route, migration, provider call, or credential storage is added.
+
+| Document | What it answers |
+|---|---|
+| [ai-connections/README.md](ai-connections/README.md) | Scope, hard gates, existing controls, and non-claims |
+| [ai-connections/00_ARCHITECTURE.md](ai-connections/00_ARCHITECTURE.md) | Connection, discovery, registry, vault, and routing boundaries |
+| [ai-connections/01_IMPLEMENTATION_PLAN.md](ai-connections/01_IMPLEMENTATION_PLAN.md) | Phased build plan, tests, gates, and rollback |
+| [ai-connections/02_SECURITY_DESIGN.md](ai-connections/02_SECURITY_DESIGN.md) | Credential lifecycle, encryption, masking, SSRF, and audit |
+| [ai-connections/03_DATA_MODEL_AND_API.md](ai-connections/03_DATA_MODEL_AND_API.md) | Proposed tables, migrations, endpoints, permissions, and errors |
+| [ai-connections/04_UI_SPEC.md](ai-connections/04_UI_SPEC.md) | Representative workspace, add flow, registry, vault, mobile, and accessibility |
+| [ai-connections/05_PROVIDER_NOTES.md](ai-connections/05_PROVIDER_NOTES.md) | Groq, Google Gemini, OpenAI-compatible, and custom provider facts |
+| [ai-connections/06_REVIEW_CHECKLIST.md](ai-connections/06_REVIEW_CHECKLIST.md) | Owner decisions required before implementation |
+
 ### Phase 2.4 integration design
 
 These documents connect the completed chat-first prototype to the existing Stage 4.6

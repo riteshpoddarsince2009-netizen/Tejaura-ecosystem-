@@ -5,6 +5,7 @@ import {
   SAMPLE_APPROVALS,
   SAMPLE_PROJECTS,
   SCREEN_META,
+  ALL_WORKSPACES,
   WORKSPACES,
 } from '../data.ts';
 import type { ScreenId, Theme } from '../types.ts';
@@ -185,12 +186,28 @@ function ContextPanel({
             <p className="tj-index-label">Sections</p>
             <button className="tj-index-row is-active" type="button"><strong>Appearance</strong><small>Theme, density, motion</small></button>
             <button className="tj-index-row" type="button"><strong>Approvals & authority</strong><small>Owner gate policy</small></button>
-            <button className="tj-index-row" type="button"><strong>AI providers</strong><small>Local-first connections</small></button>
+            <button className="tj-index-row" type="button" onClick={() => onNavigate('connections')}><strong>AI Connections</strong><small>Providers, models, Secret Vault</small></button>
             <button className="tj-index-row" type="button"><strong>Security boundaries</strong><small>No backend connected</small></button>
           </div>
           <div className="tj-index-section">
             <p className="tj-index-label">Audit gate</p>
             <button className="tj-index-row" type="button"><strong>H1–H6 remediation</strong><small>6 HIGH findings open</small></button>
+          </div>
+        </>
+      )}
+
+      {screen === 'connections' && (
+        <>
+          <div className="tj-index-section">
+            <p className="tj-index-label">Connection views</p>
+            <button className="tj-index-row is-active" type="button"><strong>Connections</strong><small>4 records · 2 healthy</small></button>
+            <button className="tj-index-row" type="button"><strong>Model registry</strong><small>7 models · provenance shown</small></button>
+            <button className="tj-index-row" type="button"><strong>Secret Vault</strong><small>4 references · metadata only</small></button>
+            <button className="tj-index-row" type="button"><strong>Routing preview</strong><small>Preview only · no model call</small></button>
+          </div>
+          <div className="tj-index-section">
+            <p className="tj-index-label">Boundary</p>
+            <button className="tj-index-row" type="button" onClick={() => onNavigate('settings')}><strong>Owner authority</strong><small>Back to Settings &amp; Security</small></button>
           </div>
         </>
       )}
@@ -231,7 +248,7 @@ export function Shell(props: ShellProps) {
 
       <nav className="tj-rail" aria-label="Primary workspaces" inert={contextOpen || undefined}>
         <div className="tj-rail-mark" aria-label="TEJAURA">T</div>
-        {WORKSPACES.map((workspace) => (
+        {ALL_WORKSPACES.map((workspace) => (
           <button
             key={workspace.id}
             type="button"

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Command, X } from 'lucide-react';
-import { SAMPLE_APPROVALS, WORKSPACES } from './data.ts';
+import { ALL_WORKSPACES, SAMPLE_APPROVALS } from './data.ts';
 import type { Evidence, ScreenId, Theme } from './types.ts';
 import { Shell } from './components/Shell.tsx';
 import { Button, Icon, SampleBadge, StatusPill } from './components/Ui.tsx';
@@ -11,8 +11,9 @@ import { ResearchScreen } from './screens/ResearchScreen.tsx';
 import { StudioScreen } from './screens/StudioScreen.tsx';
 import { AgentControlScreen } from './screens/AgentControlScreen.tsx';
 import { SettingsSecurityScreen } from './screens/SettingsSecurityScreen.tsx';
+import { ConnectionsScreen } from './screens/ConnectionsScreen.tsx';
 
-const SCREEN_IDS: ScreenId[] = ['command', 'project', 'research', 'studio', 'agents', 'settings'];
+const SCREEN_IDS: ScreenId[] = ['command', 'project', 'research', 'studio', 'agents', 'settings', 'connections'];
 
 function readScreen(): ScreenId {
   const hash = window.location.hash.replace(/^#\/?/, '');
@@ -85,7 +86,7 @@ export default function ForgeApp() {
 
   const commands = useMemo(() => {
     const query = commandQuery.trim().toLowerCase();
-    return WORKSPACES.filter(
+    return ALL_WORKSPACES.filter(
       (workspace) =>
         !query ||
         workspace.label.toLowerCase().includes(query) ||
@@ -122,6 +123,8 @@ export default function ForgeApp() {
       <StudioScreen onToast={showToast} />
     ) : screen === 'agents' ? (
       <AgentControlScreen agentId={selectedAgentId} onSelectAgent={setSelectedAgentId} onToast={showToast} />
+    ) : screen === 'connections' ? (
+      <ConnectionsScreen onBack={() => navigate('settings')} onToast={showToast} />
     ) : (
       <SettingsSecurityScreen
         theme={theme}
@@ -130,6 +133,7 @@ export default function ForgeApp() {
         onToggleCompact={() => setCompact((current) => !current)}
         reducedMotion={reducedMotion}
         onToggleReducedMotion={() => setReducedMotion((current) => !current)}
+        onOpenConnections={() => navigate('connections')}
         onToast={showToast}
       />
     );

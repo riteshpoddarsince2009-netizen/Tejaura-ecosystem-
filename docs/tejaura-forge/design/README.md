@@ -8,7 +8,7 @@
 toggle light/dark, and toggle the mobile frame.
 
 **Implemented review app (Phase 2.5A):** `/forge.html` is the construction workbench and
-`/forge-app.html` is the running six-screen prototype. Both are served by the repository's
+`/forge-app.html` is the running six-primary-screen prototype, with AI Connections as a secondary sample workspace. Both are served by the repository's
 Vite app. See [`../PHASE_2_5A_VISUAL_CONSTRUCTION.md`](../PHASE_2_5A_VISUAL_CONSTRUCTION.md).
 
 ---
@@ -40,7 +40,7 @@ This directory defines that direction before department UI is built.
 | Entry | Purpose |
 |---|---|
 | `/forge.html` | Construction workbench with Stage A–D, current activity, quality checks, H1–H6 gate, and a live iframe |
-| `/forge-app.html` | Running six-screen prototype with command palette, evidence and approvals sheets, themes, and mobile shell |
+| `/forge-app.html` | Running six-primary-screen prototype with command palette, evidence and approvals sheets, themes, mobile shell, and the AI Connections sample workspace |
 
 ---
 

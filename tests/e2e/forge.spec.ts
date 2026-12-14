@@ -10,6 +10,7 @@ const ROUTES = [
   { hash: '#studio', heading: 'Design Studio' },
   { hash: '#agents', heading: 'Agent Control' },
   { hash: '#settings', heading: 'Settings & Security' },
+  { hash: '#connections', heading: 'AI Connections' },
 ];
 
 async function open(page: import('@playwright/test').Page, hash = '#command') {
@@ -71,6 +72,28 @@ test.describe('Phase 2.5A forge app', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   });
 
+  test('AI Connections switches views and keeps the sample boundary', async ({ page }) => {
+    await open(page, '#connections');
+
+    await page.getByRole('tab', { name: /Model registry/ }).click();
+    await expect(page.getByText('Llama 3.3 70B Versatile')).toBeVisible();
+    await expect(page.getByText('Owner-provided').first()).toBeVisible();
+
+    await page.getByRole('tab', { name: /Secret Vault/ }).click();
+    await expect(page.getByText('GROQ_API_KEY')).toBeVisible();
+    await expect(page.getByText(/Metadata only/).first()).toBeVisible();
+
+    await page.getByRole('tab', { name: /Routing preview/ }).click();
+    await page.getByRole('button', { name: 'Preview decision' }).click();
+    await expect(page.getByText('Preview only. Routing is not operational.')).toBeVisible();
+
+    await page.getByRole('tab', { name: /Connections/ }).click();
+    await page.getByRole('button', { name: 'Add connection' }).click();
+    await expect(page.getByRole('dialog', { name: 'Add connection' })).toBeVisible();
+    await page.getByRole('button', { name: 'Save and validate' }).click();
+    await expect(page.getByRole('status')).toContainText('Sample only');
+  });
+
   test('axe WCAG 2.2 AA scan passes on every route', async ({ page }) => {
     for (const route of ROUTES) {
       await open(page, route.hash);
@@ -106,6 +129,17 @@ test.describe('Phase 2.5A mobile', () => {
     await expect(page.locator('.tj-context.is-open')).toBeVisible();
     await page.getByRole('button', { name: 'Close context' }).first().click();
     await expect(page.locator('.tj-context.is-open')).toHaveCount(0);
+  });
+
+  test('mobile AI Connections has no overflow and passes axe', async ({ page }) => {
+    await open(page, '#connections');
+    const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(scrollWidth).toBeLessThanOrEqual(390);
+
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
   });
 
   test('mobile axe scan passes', async ({ page }) => {

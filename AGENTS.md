@@ -132,17 +132,33 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
 ## Phase 2.5A Visual Construction Notes
 
 - Two new entries are served by Vite: `/forge.html` is the construction workbench and
-  `/forge-app.html` is the running six-screen prototype. Sources live in `src/forge/`.
+  `/forge-app.html` is the running six-primary-screen prototype plus the AI Connections sample workspace. Sources live in `src/forge/`.
 - The workbench shows Stage A–D, current activity, relevant files, design decisions, quality
   checks, all six open H1–H6 findings, and a live iframe of the app.
 - The app uses local sample data only. `contracts/tests/phase-2-5a-ui-boundary.test.ts` rejects
   backend and streaming API usage in `src/forge`.
 - `tests/e2e/forge.spec.ts` covers route headings, one `h1`, no overflow, command palette,
   evidence and approvals sheets, theme switching, mobile context, and axe WCAG 2.2 AA.
-- Full browser suite: 85 Playwright tests pass. `npm run build` emits both forge entries.
+- Full browser suite: 88 Playwright tests pass. `npm run build` emits both forge entries.
 - Do not rewrite the Stage 4.6 application, change auth or production paths, deploy, merge,
   use paid APIs, or download model weights for this phase.
 - Report: `docs/tejaura-forge/PHASE_2_5A_VISUAL_CONSTRUCTION.md`.
+
+## AI Connections Prototype Notes
+
+- `#connections` is a secondary workspace in `src/forge/`: provider-independent connections,
+  model registry, Secret Vault references, and a routing preview. It is reachable from the
+  rail, Settings, the command palette, and the hash route.
+- Styles live in `src/forge/connections.css` and are imported by `ConnectionsScreen.tsx`.
+  Keep them out of `forge.css`; the Vite entry resolves the screen-level import.
+- The UI is sample data only. It makes no provider request, stores no credential, and does
+  not read browser storage.
+- `contracts/tests/phase-2-5a-ui-boundary.test.ts` scans `src/forge` for `/api/`, `fetch`,
+  and streaming patterns. Documentation URLs in sample data must avoid a literal `/api/`
+  path segment.
+- Four tabs: Connections, Model registry, Secret Vault, Routing preview. The add-connection
+  sheet is a sample flow with a focus trap, Escape close, and focus restore.
+- Playwright coverage is in `tests/e2e/forge.spec.ts`; the full browser suite is 88 tests.
 
 ## Verification Checklist
 
