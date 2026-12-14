@@ -9,7 +9,8 @@ not renumber the core phases in
 [`../core/09_CORE_PHASED_IMPLEMENTATION_ROADMAP.md`](../core/09_CORE_PHASED_IMPLEMENTATION_ROADMAP.md).
 
 **Reviewed baseline:** `control-panel-prototype` at `08ade17` (after the AI Connections
-package).
+package). **Package commit:** `6ece9a2`; pushed to `control-panel-prototype`, so PR #5
+updates by push. PR #5 remains open and unmerged.
 
 **PR:** #5 is open and unmerged. The GitHub API token available in this environment returns
 `401 Bad credentials`; the local branch and public PR page are the evidence used here. No

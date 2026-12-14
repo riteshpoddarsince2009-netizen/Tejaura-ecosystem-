@@ -188,3 +188,5 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
   `docs/tejaura-forge/product-operations/09_REVIEW_CHECKLIST.md`.
 - Forge Playwright coverage is in `tests/e2e/forge.spec.ts`; the forge suite now includes
   `#operations` route, tab switching, mobile overflow, and axe checks.
+- Product Operations package commit: `6ece9a2` on `control-panel-prototype`. PR #5 is open
+  and unmerged; pushing the branch updated it. Full browser suite: 91/91 pass.
