@@ -38,6 +38,8 @@ export default defineConfig(() => {
         input: {
           main: path.resolve(__dirname, 'index.html'),
           prototype: path.resolve(__dirname, 'prototype.html'),
+          forge: path.resolve(__dirname, 'forge.html'),
+          forgeApp: path.resolve(__dirname, 'forge-app.html'),
         },
       },
     },

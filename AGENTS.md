@@ -108,8 +108,8 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
   prove them.
 - The proposed first milestone is M1 — Phase 2.4 remediation and contract freeze. Do not
   start M2 conversation persistence until M1 is explicitly approved.
-- Current verified baseline: `npx tsc --noEmit` passes; `npm test` = 128 tests, 120 pass,
-  0 fail, 8 skipped when Docker is unavailable.
+- Current verified baseline (Phase 2.5A): `npx tsc --noEmit` passes; `npm test` = 130 tests,
+  122 pass, 0 fail, 8 skipped when Docker is unavailable.
 - Preserve the existing `/api` owner API. New core domains use `/api/v1`; do not create
   duplicate write paths for existing resources.
 
@@ -128,6 +128,21 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
 - Automated accessibility evidence is in
   `docs/tejaura-forge/design/03_ACCESSIBILITY_AND_RESPONSIVE_REVIEW.md`; it is not a manual
   certification. Keep the 390px no-overflow check and axe pass when the artifact changes.
+
+## Phase 2.5A Visual Construction Notes
+
+- Two new entries are served by Vite: `/forge.html` is the construction workbench and
+  `/forge-app.html` is the running six-screen prototype. Sources live in `src/forge/`.
+- The workbench shows Stage A–D, current activity, relevant files, design decisions, quality
+  checks, all six open H1–H6 findings, and a live iframe of the app.
+- The app uses local sample data only. `contracts/tests/phase-2-5a-ui-boundary.test.ts` rejects
+  backend and streaming API usage in `src/forge`.
+- `tests/e2e/forge.spec.ts` covers route headings, one `h1`, no overflow, command palette,
+  evidence and approvals sheets, theme switching, mobile context, and axe WCAG 2.2 AA.
+- Full browser suite: 85 Playwright tests pass. `npm run build` emits both forge entries.
+- Do not rewrite the Stage 4.6 application, change auth or production paths, deploy, merge,
+  use paid APIs, or download model weights for this phase.
+- Report: `docs/tejaura-forge/PHASE_2_5A_VISUAL_CONSTRUCTION.md`.
 
 ## Verification Checklist
 

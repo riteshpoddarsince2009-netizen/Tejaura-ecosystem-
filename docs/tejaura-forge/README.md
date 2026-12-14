@@ -178,6 +178,7 @@ UI is changed.
 | [design/02_SCREEN_AND_FLOW_SPECS.md](design/02_SCREEN_AND_FLOW_SPECS.md) | Shell, workspace compositions, approval/provider/mission flows, and responsive rules |
 | [design/03_ACCESSIBILITY_AND_RESPONSIVE_REVIEW.md](design/03_ACCESSIBILITY_AND_RESPONSIVE_REVIEW.md) | Automated axe evidence, contrast decisions, keyboard model, and known limitations |
 | [design/preview.html](design/preview.html) | Standalone review artifact with six screens, light/dark, and mobile frame |
+| [PHASE_2_5A_VISUAL_CONSTRUCTION.md](PHASE_2_5A_VISUAL_CONSTRUCTION.md) | Running construction workbench, six-screen prototype, screenshots, and verification evidence |
 
 ### Phase 2.4 integration design
 

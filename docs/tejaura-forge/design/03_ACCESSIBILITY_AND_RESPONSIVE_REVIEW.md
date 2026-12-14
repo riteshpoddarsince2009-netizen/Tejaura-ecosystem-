@@ -5,8 +5,12 @@ certification.
 
 **Artifact under review:** [`preview.html`](preview.html)
 
+**Running prototype (Phase 2.5A):** `/forge-app.html` — six interactive workspaces, checked
+in Playwright at desktop and 390px mobile. The construction workbench at `/forge.html` was
+checked separately.
+
 **Screens reviewed:** Mission Canvas, Business & Strategy, UI/UX Design Studio, Engineering,
-AI Provider Connections, Approval Inbox.
+AI Provider Connections, Approval Inbox, and the six Phase 2.5A workspaces.
 
 ---
 
@@ -22,6 +26,9 @@ AI Provider Connections, Approval Inbox.
 | Theme switching | Playwright interaction | working |
 | Evidence sheet | Playwright interaction | opens, closes, inert when closed |
 | Reduced motion | CSS `prefers-reduced-motion` rule | non-essential transitions disabled |
+| Automated WCAG 2.2 A/AA rules | axe-core via Playwright, six Phase 2.5A routes + 390px mobile + workbench | 0 violations |
+| Backend boundary | Contract test scanning `src/forge` | no backend or streaming API usage |
+| Browser regression | `npm run test:e2e:preview` | 85 tests, 85 pass |
 
 Command used for the automated pass:
 
@@ -125,14 +132,16 @@ navigation must be validated with the owner before implementation.
 
 1. **Automated checks are not a manual audit.** Screen reader testing (VoiceOver, NVDA),
    switch access, and zoom/reflow testing are still required before production.
-2. **The review artifact is static.** It demonstrates composition and interaction intent,
-   not the final application behaviour.
+2. **The standalone review artifact is static.** It demonstrates composition and interaction
+   intent. The Phase 2.5A app at `/forge-app.html` is interactive, but still uses sample data
+   and no backend.
 3. **Fonts are loaded from Google Fonts in the artifact.** Production should self-host the
    three families or use approved local equivalents.
 4. **The mobile bottom bar is a proposal.** It must be reviewed against the owner’s
    information architecture.
 5. **No production components were changed.** The current React application still uses its
-   existing prototype styles until the direction is approved.
+   existing prototype styles. Phase 2.5A adds separate `forge.html` and `forge-app.html`
+   entries; it does not rewrite the Stage 4.6 application.
 
 ---
 
@@ -150,7 +159,35 @@ Before production implementation:
 
 ---
 
-## 9. Related documents
+## 9. Phase 2.5A running prototype evidence
+
+| Check | Result |
+|---|---|
+| axe WCAG 2.2 AA, six desktop workspaces | 0 violations |
+| axe WCAG 2.2 AA, 390px Command workspace | 0 violations |
+| axe WCAG 2.2 AA, construction workbench (desktop and mobile) | 0 violations |
+| 390px horizontal overflow | `scrollWidth = 390`, no overflow |
+| Console and page errors | 0 |
+| One `h1` per workspace | Pass |
+| Target size (WCAG 2.2) | Pass after raising small controls to 24px minimum |
+| Keyboard command palette | `Ctrl+K` / `Cmd+K`; `Escape` closes |
+| Evidence and approvals sheets | Open, close, labelled, focus moved to close control |
+| Mobile context drawer | Opens, closes, backdrop present |
+
+The Phase 2.5A checks are reproducible with:
+
+```bash
+npx playwright test tests/e2e/forge.spec.ts
+npm test
+npm run build
+```
+
+Screenshots are in [`screenshots/phase-2-5a/`](screenshots/phase-2-5a/). The full report is
+[`../PHASE_2_5A_VISUAL_CONSTRUCTION.md`](../PHASE_2_5A_VISUAL_CONSTRUCTION.md).
+
+---
+
+## 10. Related documents
 
 - [`00_DESIGN_DIRECTION.md`](00_DESIGN_DIRECTION.md)
 - [`01_DESIGN_SYSTEM.md`](01_DESIGN_SYSTEM.md)
