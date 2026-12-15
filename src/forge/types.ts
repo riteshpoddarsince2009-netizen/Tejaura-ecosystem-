@@ -1,4 +1,16 @@
-export type ScreenId = 'command' | 'project' | 'research' | 'studio' | 'agents' | 'settings' | 'connections' | 'operations';
+export type ScreenId =
+  | 'chats'
+  | 'projects'
+  | 'project'
+  | 'studio'
+  | 'modules'
+  | 'scheduling'
+  | 'command'
+  | 'research'
+  | 'agents'
+  | 'settings'
+  | 'connections'
+  | 'operations';
 export type Theme = 'light' | 'dark';
 export type CommandMode = 'Ask' | 'Plan' | 'Build' | 'Review';
 export type TaskState = 'done' | 'running' | 'waiting';

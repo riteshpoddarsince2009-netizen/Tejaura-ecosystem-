@@ -16,7 +16,7 @@ const STATUS_LABEL: Record<string, string> = {
 
 export default function ForgeWorkbench() {
   const [stageId, setStageId] = useState<StageId>('D');
-  const [screen, setScreen] = useState<ScreenId>('command');
+  const [screen, setScreen] = useState<ScreenId>('chats');
   const [device, setDevice] = useState<Device>('desktop');
   const [theme, setTheme] = useState<Theme>('light');
   const [reloadKey, setReloadKey] = useState(0);

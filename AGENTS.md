@@ -213,3 +213,17 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
   and approver. No agent may approve or apply its own sensitive change.
 - Before implementation, read
   `docs/tejaura-forge/continuous-operations/11_LIMITATIONS_AND_REVIEW_CHECKLIST.md`.
+
+## Forge UI Restructure Notes
+
+- Primary workspace rail: **Chats → Projects → Studio → Modules → Operations**. Legacy
+  `Work`, `Research`, `Agents`, `Ops`, and `Settings` remain reachable from the command
+  palette (`More`) for compatibility.
+- New Forge screens live in `src/forge/screens/`: `ChatsScreen`, `ProjectsScreen`,
+  `ProjectScreen`, `StudioScreen`, `ModuleCenterScreen`, `SchedulingScreen`.
+- Shared redesign model: `src/forge/redesign-data.ts`; live preview component:
+  `src/forge/components/DesignPreview.tsx`; styles: `src/forge/redesign.css`.
+- The Forge prototype is local-state only. Do not claim a model, agent, scheduler,
+  package install, approval, or backend mutation happened unless the code path proves it.
+- `tests/e2e/forge.spec.ts` covers the new routes, local interactions, mobile overflow,
+  and axe WCAG 2.2 AA scans. Run `npm run build && npm run test:e2e:preview`.

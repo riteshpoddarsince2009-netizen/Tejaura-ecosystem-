@@ -10,42 +10,67 @@ import type {
   Workspace,
 } from './types.ts';
 
-export const WORKSPACES: Workspace[] = [
-  { id: 'command', label: 'Work', icon: 'grid', description: 'Mission canvas and owner briefing' },
-  { id: 'project', label: 'Projects', icon: 'folder', description: 'Portfolio and project evidence' },
-  { id: 'operations', label: 'Ops', icon: 'activity', description: 'Product teams, schedules, incidents, and central coordination' },
-  { id: 'research', label: 'Research', icon: 'search', description: 'Sources, claims, and gaps' },
-  { id: 'studio', label: 'Studios', icon: 'palette', description: 'Design and creative canvases' },
-  { id: 'agents', label: 'Agents', icon: 'bot', description: 'Agent passports and authority' },
-  { id: 'settings', label: 'Settings', icon: 'settings', description: 'Security, providers, and boundaries' },
+export const PRIMARY_WORKSPACES: Workspace[] = [
+  { id: 'chats', label: 'Chats', icon: 'message', description: 'Talk to TEJAURA and turn intent into coordinated work' },
+  { id: 'projects', label: 'Projects', icon: 'folder', description: 'Websites, products, and business systems' },
+  { id: 'studio', label: 'Studio', icon: 'palette', description: 'Design, preview, and construct interfaces visually' },
+  { id: 'modules', label: 'Modules', icon: 'package', description: 'Discover, verify, install, and manage capabilities' },
+  { id: 'scheduling', label: 'Operations', icon: 'activity', description: 'Central schedules, runs, approvals, and results' },
 ];
 
 export const SECONDARY_WORKSPACES: Workspace[] = [
+  { id: 'command', label: 'Work (legacy)', icon: 'grid', description: 'Legacy mission canvas retained for compatibility' },
+  { id: 'research', label: 'Research', icon: 'search', description: 'Sources, claims, and gaps' },
+  { id: 'agents', label: 'Agents', icon: 'bot', description: 'Agent passports and authority' },
   { id: 'connections', label: 'AI', icon: 'key', description: 'Connections, models, and Secret Vault references' },
+  { id: 'operations', label: 'Ops (legacy)', icon: 'activity', description: 'Legacy product operations workspace' },
+  { id: 'settings', label: 'Settings', icon: 'settings', description: 'Security, providers, and boundaries' },
 ];
 
-export const ALL_WORKSPACES: Workspace[] = [...WORKSPACES, ...SECONDARY_WORKSPACES];
+export const WORKSPACES: Workspace[] = PRIMARY_WORKSPACES;
+export const MOBILE_WORKSPACES: Workspace[] = [...PRIMARY_WORKSPACES, SECONDARY_WORKSPACES[5]!];
+export const ALL_WORKSPACES: Workspace[] = [...PRIMARY_WORKSPACES, ...SECONDARY_WORKSPACES];
 
 export const SCREEN_META: Record<ScreenId, { eyebrow: string; title: string; description: string }> = {
-  command: {
+  chats: {
     eyebrow: 'Owner workspace',
-    title: 'Command',
-    description: 'The active mission, the evidence behind it, and the next owner decision.',
+    title: 'Chats',
+    description: 'Describe what needs to happen. TEJAURA prepares the plan, capabilities, and project context.',
   },
-  project: {
+  projects: {
     eyebrow: 'Portfolio',
     title: 'Projects',
-    description: 'Stage, evidence, decisions, and the next gate for each project.',
+    description: 'Every website, product, and business system in one calm portfolio.',
+  },
+  project: {
+    eyebrow: 'Project workspace',
+    title: 'Project',
+    description: 'The live product, its work, team, operations, growth, and settings.',
+  },
+  studio: {
+    eyebrow: 'Visual construction',
+    title: 'Design Studio',
+    description: 'A live canvas for direction, artboards, responsive previews, and review.',
+  },
+  modules: {
+    eyebrow: 'Capability ecosystem',
+    title: 'Module & Agent Center',
+    description: 'Discover, verify, install, test, enable, and govern capabilities.',
+  },
+  scheduling: {
+    eyebrow: 'Company operations',
+    title: 'Scheduling & Operations',
+    description: 'One central schedule with project-specific recurring work and honest run history.',
+  },
+  command: {
+    eyebrow: 'Legacy workspace',
+    title: 'Command',
+    description: 'The original mission canvas, retained for compatibility.',
   },
   research: {
     eyebrow: 'Evidence',
     title: 'Research',
     description: 'Make sources inspectable, claims traceable, and gaps explicit.',
-  },
-  studio: {
-    eyebrow: 'Creative',
-    title: 'Design Studio',
-    description: 'A working canvas for direction, artboards, and review.',
   },
   agents: {
     eyebrow: 'Intelligence',
@@ -63,9 +88,9 @@ export const SCREEN_META: Record<ScreenId, { eyebrow: string; title: string; des
     description: 'Connect providers, verify credentials, discover models, and keep every key in the Secret Vault.',
   },
   operations: {
-    eyebrow: 'Company operations',
+    eyebrow: 'Legacy operations',
     title: 'Operations Control',
-    description: 'Coordinate product teams, schedules, incidents, and evidence across every registered product.',
+    description: 'The original product operations workspace, retained for compatibility.',
   },
 };
 

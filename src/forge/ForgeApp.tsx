@@ -6,6 +6,8 @@ import { Shell } from './components/Shell.tsx';
 import { Button, Icon, SampleBadge, StatusPill } from './components/Ui.tsx';
 import type { IconName } from './components/Ui.tsx';
 import { CommandScreen } from './screens/CommandScreen.tsx';
+import { ChatsScreen } from './screens/ChatsScreen.tsx';
+import { ProjectsScreen } from './screens/ProjectsScreen.tsx';
 import { ProjectScreen } from './screens/ProjectScreen.tsx';
 import { ResearchScreen } from './screens/ResearchScreen.tsx';
 import { StudioScreen } from './screens/StudioScreen.tsx';
@@ -13,12 +15,14 @@ import { AgentControlScreen } from './screens/AgentControlScreen.tsx';
 import { SettingsSecurityScreen } from './screens/SettingsSecurityScreen.tsx';
 import { ConnectionsScreen } from './screens/ConnectionsScreen.tsx';
 import { OperationsScreen } from './screens/OperationsScreen.tsx';
+import { ModuleCenterScreen } from './screens/ModuleCenterScreen.tsx';
+import { SchedulingScreen } from './screens/SchedulingScreen.tsx';
 
-const SCREEN_IDS: ScreenId[] = ['command', 'project', 'research', 'studio', 'agents', 'settings', 'connections', 'operations'];
+const SCREEN_IDS: ScreenId[] = ['chats', 'projects', 'project', 'studio', 'modules', 'scheduling', 'command', 'research', 'agents', 'settings', 'connections', 'operations'];
 
 function readScreen(): ScreenId {
   const hash = window.location.hash.replace(/^#\/?/, '');
-  return SCREEN_IDS.includes(hash as ScreenId) ? (hash as ScreenId) : 'command';
+  return SCREEN_IDS.includes(hash as ScreenId) ? (hash as ScreenId) : 'chats';
 }
 
 function readTheme(): Theme {
@@ -109,19 +113,27 @@ export default function ForgeApp() {
   }
 
   const screenContent =
-    screen === 'command' ? (
+    screen === 'chats' ? (
+      <ChatsScreen projectId={selectedProjectId} onNavigate={navigate} onToast={showToast} />
+    ) : screen === 'projects' ? (
+      <ProjectsScreen onSelectProject={setSelectedProjectId} onNavigate={navigate} onToast={showToast} />
+    ) : screen === 'command' ? (
       <CommandScreen onOpenEvidence={setEvidence} onOpenApprovals={() => setApprovalsOpen(true)} onToast={showToast} />
     ) : screen === 'project' ? (
       <ProjectScreen
         projectId={selectedProjectId}
         onSelectProject={setSelectedProjectId}
-        onOpenEvidence={setEvidence}
+        onNavigate={navigate}
         onToast={showToast}
       />
     ) : screen === 'research' ? (
       <ResearchScreen onOpenEvidence={setEvidence} onToast={showToast} />
     ) : screen === 'studio' ? (
       <StudioScreen onToast={showToast} />
+    ) : screen === 'modules' ? (
+      <ModuleCenterScreen onToast={showToast} />
+    ) : screen === 'scheduling' ? (
+      <SchedulingScreen onToast={showToast} />
     ) : screen === 'agents' ? (
       <AgentControlScreen agentId={selectedAgentId} onSelectAgent={setSelectedAgentId} onToast={showToast} />
     ) : screen === 'connections' ? (

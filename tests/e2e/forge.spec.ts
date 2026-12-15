@@ -4,6 +4,10 @@ import { expect, test } from '@playwright/test';
 const APP = '/forge-app.html';
 
 const ROUTES = [
+  { hash: '#chats', heading: 'Chats' },
+  { hash: '#projects', heading: 'Projects' },
+  { hash: '#modules', heading: 'Module & Agent Center' },
+  { hash: '#scheduling', heading: 'Scheduling & Operations' },
   { hash: '#command', heading: 'Shape the AI ATLAS launch narrative' },
   { hash: '#project', heading: 'AI ATLAS' },
   { hash: '#research', heading: 'Research' },
@@ -62,7 +66,12 @@ test.describe('Phase 2.5A forge app', () => {
     await expect(page.getByRole('dialog', { name: /Product brief/ })).toBeVisible();
     await page.getByRole('button', { name: 'Close evidence detail' }).last().click();
 
-    await page.locator('.tj-rail-item', { hasText: 'Work' }).click();
+    await page.locator('.tj-rail-item', { hasText: 'Chats' }).click();
+    await expect(page.locator('main h1')).toHaveText('Chats');
+
+    await page.keyboard.press('Control+k');
+    await page.getByRole('dialog', { name: 'Command index' }).getByRole('button', { name: /Work \(legacy\)/ }).click();
+    await expect(page.locator('main h1')).toHaveText('Shape the AI ATLAS launch narrative');
     await page.getByRole('button', { name: 'Open approval' }).click();
     await expect(page.getByRole('dialog', { name: 'Approvals' })).toBeVisible();
     await page.getByRole('button', { name: 'Approve sample' }).first().click();
@@ -111,6 +120,64 @@ test.describe('Phase 2.5A forge app', () => {
     await page.getByRole('group', { name: 'Select team' }).getByRole('button', { name: /TEJAURA Launcher Operations Team/ }).click();
     await expect(page.getByRole('heading', { name: 'TEJAURA Launcher Operations Team', level: 2 })).toBeVisible();
     await expect(page.getByText('Owner approval remains required for production and cross-product changes')).toBeVisible();
+  });
+
+  test('Projects opens a project workspace with progressive sections', async ({ page }) => {
+    await open(page, '#projects');
+    await page.locator('.tj-project-row').first().click();
+    await expect(page.locator('main h1')).toHaveText('AI ATLAS');
+
+    await page.getByRole('tab', { name: 'Build & preview' }).click();
+    await expect(page.getByText('Live visual construction')).toBeVisible();
+    await expect(page.locator('.tj-preview').first()).toBeVisible();
+
+    await page.getByRole('button', { name: 'Mobile', exact: true }).click();
+    await expect(page.locator('.tj-preview-mobile').first()).toBeVisible();
+
+    await page.getByRole('tab', { name: 'Work', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Project chat' })).toBeVisible();
+  });
+
+  test('Chats turns a prompt into a local plan and opens the canvas', async ({ page }) => {
+    await open(page, '#chats');
+    await page.getByRole('button', { name: 'New conversation' }).click();
+    await page.locator('.tj-prompt-button').filter({ hasText: 'Design the AI ATLAS homepage' }).click();
+    await expect(page.getByText('Open live canvas')).toBeVisible();
+    await page.getByRole('button', { name: 'Open live canvas' }).click();
+    await expect(page.locator('main h1')).toHaveText('Design Studio');
+  });
+
+  test('Design Studio applies a local visual instruction and switches viewport', async ({ page }) => {
+    await open(page, '#studio');
+    await page.getByLabel('Design instruction').fill('Make the navigation simpler');
+    await page.getByRole('button', { name: 'Apply locally' }).click();
+    await expect(page.getByText(/Navigation simplified to a minimal menu/)).toBeVisible();
+    await expect(page.locator('.tj-preview-nav-minimal').first()).toBeVisible();
+
+    await page.getByRole('button', { name: 'Mobile', exact: true }).click();
+    await expect(page.locator('.tj-preview-mobile').first()).toBeVisible();
+  });
+
+  test('Module Center distinguishes installed from operational and records local actions', async ({ page }) => {
+    await open(page, '#modules');
+    await expect(page.locator('.tj-module-detail .tj-module-state')).toHaveText('Installed');
+    await expect(page.getByText(/Downloaded or installed does not mean operational/)).toBeVisible();
+
+    await page.getByRole('button', { name: 'Run capability test' }).click();
+    await expect(page.locator('.tj-module-detail .tj-module-state')).toHaveText('Tested');
+    await expect(page.getByText(/Capability test completed/).first()).toBeVisible();
+
+    await page.getByRole('button', { name: 'Enable for project' }).click();
+    await expect(page.locator('.tj-module-detail .tj-module-state')).toHaveText('Enabled');
+  });
+
+  test('Scheduling prepares a local schedule draft without claiming a run', async ({ page }) => {
+    await open(page, '#scheduling');
+    await page.getByLabel('Schedule instruction').fill('Create a weekly SEO audit for the TEJAURA Website every Monday at 9am');
+    await page.getByRole('button', { name: 'Prepare local draft' }).click();
+    await expect(page.getByText(/Draft created for TEJAURA Website/)).toBeVisible();
+    await expect(page.locator('.tj-schedule-row').first()).toContainText('Weekly SEO audit');
+    await expect(page.getByText('Not run yet').first()).toBeVisible();
   });
 
   test('axe WCAG 2.2 AA scan passes on every route', async ({ page }) => {
@@ -170,6 +237,19 @@ test.describe('Phase 2.5A mobile', () => {
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
     expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+  });
+
+  test('mobile new workspaces have no overflow and pass axe', async ({ page }) => {
+    for (const hash of ['#chats', '#projects', '#modules', '#scheduling', '#studio']) {
+      await open(page, hash);
+      const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(scrollWidth, hash).toBeLessThanOrEqual(390);
+
+      const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+      expect(results.violations, `${hash}\n${JSON.stringify(results.violations, null, 2)}`).toEqual([]);
+    }
   });
 
   test('mobile axe scan passes', async ({ page }) => {
