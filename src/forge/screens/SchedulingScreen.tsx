@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CalendarClock, Check, Plus, Search, ShieldCheck, Sparkles, X } from 'lucide-react';
-import { PROJECTS, SCHEDULES, projectById } from '../redesign-data.ts';
-import type { ScheduleItem, ScheduleKind, ScheduleStatus } from '../redesign-data.ts';
+import { PROJECTS, SCHEDULE_CATEGORIES, SCHEDULES, projectById } from '../redesign-data.ts';
+import type { ScheduleCategory, ScheduleItem, ScheduleKind, ScheduleStatus } from '../redesign-data.ts';
 import { Button, StatusPill, cn } from '../components/Ui.tsx';
 
 interface SchedulingScreenProps {
@@ -32,6 +32,7 @@ export function SchedulingScreen({ onToast }: SchedulingScreenProps) {
   const [selectedId, setSelectedId] = useState(SCHEDULES[0]!.id);
   const [detailOpen, setDetailOpen] = useState(false);
   const [projectFilter, setProjectFilter] = useState('all');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | ScheduleCategory>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | ScheduleStatus>('all');
   const [query, setQuery] = useState('');
   const [draft, setDraft] = useState('');
@@ -41,11 +42,12 @@ export function SchedulingScreen({ onToast }: SchedulingScreenProps) {
     () =>
       schedules.filter((schedule) => {
         const matchesProject = projectFilter === 'all' || schedule.projectId === projectFilter;
+        const matchesCategory = categoryFilter === 'all' || schedule.category === categoryFilter;
         const matchesStatus = statusFilter === 'all' || schedule.status === statusFilter;
         const matchesQuery = !query || `${schedule.title} ${schedule.purpose} ${schedule.owner}`.toLowerCase().includes(query.toLowerCase());
-        return matchesProject && matchesStatus && matchesQuery;
+        return matchesProject && matchesCategory && matchesStatus && matchesQuery;
       }),
-    [schedules, projectFilter, statusFilter, query],
+    [schedules, projectFilter, categoryFilter, statusFilter, query],
   );
   const selected = schedules.find((schedule) => schedule.id === selectedId) ?? visible[0] ?? schedules[0]!;
 
@@ -56,11 +58,13 @@ export function SchedulingScreen({ onToast }: SchedulingScreenProps) {
     const project = PROJECTS.find((item) => lower.includes(item.name.toLowerCase())) ?? PROJECTS[1]!;
     const cadence = lower.includes('daily') ? 'Daily · 09:00' : lower.includes('monthly') ? 'Monthly · 09:00' : lower.includes('weekly') || lower.includes('monday') ? 'Every Monday · 09:00' : 'On owner request';
     const title = lower.includes('seo') ? 'Weekly SEO audit' : lower.includes('social') ? 'Social media preparation' : lower.includes('support') || lower.includes('feedback') ? 'Customer feedback review' : lower.includes('content') ? 'Content planning' : 'Owner-requested operation';
+    const category: ScheduleCategory = lower.includes('seo') ? 'SEO' : lower.includes('email') || lower.includes('newsletter') ? 'Email' : lower.includes('support') || lower.includes('feedback') ? 'Support' : lower.includes('publish') || lower.includes('deploy') ? 'Publishing' : lower.includes('product') ? 'Product' : lower.includes('growth') || lower.includes('conversion') ? 'Growth' : lower.includes('content') ? 'Content' : 'Maintenance';
     const next: ScheduleItem = {
       id: `sch-local-${Date.now()}`,
       title,
       purpose: text,
       projectId: project.id,
+      category,
       owner: lower.includes('seo') ? 'SEO Strategist' : lower.includes('social') ? 'Social Planner' : lower.includes('support') ? 'Support Triage' : 'Content Editor',
       kind: lower.includes('event') ? 'Event' : lower.includes('once') ? 'One-time' : 'Recurring',
       cadence,
@@ -83,7 +87,7 @@ export function SchedulingScreen({ onToast }: SchedulingScreenProps) {
       <div className="tj-page-head-clean">
         <div>
           <p className="tj-kicker">Company operations</p>
-          <h1>Scheduling &amp; Operations</h1>
+          <h1>Schedules &amp; Operations</h1>
           <p>One central schedule for every project. Each run keeps its owner, capability, approval rule, result, and error history.</p>
         </div>
         <div className="tj-page-actions">
@@ -108,6 +112,10 @@ export function SchedulingScreen({ onToast }: SchedulingScreenProps) {
             <option value="all">All projects</option>
             {PROJECTS.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
           </select>
+          <select aria-label="Filter by category" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value as 'all' | ScheduleCategory)} className="tj-filter-btn">
+            <option value="all">All categories</option>
+            {SCHEDULE_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
+          </select>
           {STATUS_FILTERS.map((item) => (
             <button key={item.id} type="button" className="tj-filter-btn" aria-pressed={statusFilter === item.id} onClick={() => setStatusFilter(item.id)}>{item.label}</button>
           ))}
@@ -125,7 +133,7 @@ export function SchedulingScreen({ onToast }: SchedulingScreenProps) {
               <span>
                 <h3>{schedule.title}</h3>
                 <p>{projectById(schedule.projectId).name} · {schedule.owner}</p>
-                <small>{kindLabel(schedule.kind)} · {schedule.priority}{schedule.approval ? ' · approval required' : ''}</small>
+                <small>{schedule.category} · {kindLabel(schedule.kind)} · {schedule.priority}{schedule.approval ? ' · approval required' : ''}</small>
               </span>
               <span className="tj-schedule-time"><strong>{schedule.next}</strong>{schedule.cadence}</span>
               <span className="tj-schedule-time"><strong>{schedule.lastResult}</strong>{schedule.lastError ?? 'No error'}</span>
@@ -147,6 +155,7 @@ export function SchedulingScreen({ onToast }: SchedulingScreenProps) {
           <p>{selected.purpose}</p>
           <div className="tj-module-meta" style={{ marginTop: 14 }}>
             <div className="tj-module-meta-row"><span>Assigned capability</span><strong>{selected.owner}</strong></div>
+            <div className="tj-module-meta-row"><span>Category</span><strong>{selected.category}</strong></div>
             <div className="tj-module-meta-row"><span>Kind</span><strong>{selected.kind}</strong></div>
             <div className="tj-module-meta-row"><span>Frequency</span><strong>{selected.cadence}</strong></div>
             <div className="tj-module-meta-row"><span>Next execution</span><strong>{selected.next}</strong></div>

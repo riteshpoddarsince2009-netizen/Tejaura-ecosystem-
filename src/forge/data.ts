@@ -13,22 +13,22 @@ import type {
 export const PRIMARY_WORKSPACES: Workspace[] = [
   { id: 'chats', label: 'Chats', icon: 'message', description: 'Talk to TEJAURA and turn intent into coordinated work' },
   { id: 'projects', label: 'Projects', icon: 'folder', description: 'Websites, products, and business systems' },
-  { id: 'studio', label: 'Studio', icon: 'palette', description: 'Design, preview, and construct interfaces visually' },
-  { id: 'modules', label: 'Modules', icon: 'package', description: 'Discover, verify, install, and manage capabilities' },
-  { id: 'scheduling', label: 'Operations', icon: 'activity', description: 'Central schedules, runs, approvals, and results' },
+  { id: 'scheduling', label: 'Schedules', icon: 'activity', description: 'Schedules & Operations: recurring work, runs, approvals, and results' },
+  { id: 'modules', label: 'Modules', icon: 'package', description: 'Modules & Agents: discover, verify, install, and govern capabilities' },
+  { id: 'settings', label: 'Settings', icon: 'settings', description: 'Settings & Connections: security, providers, and boundaries' },
 ];
 
 export const SECONDARY_WORKSPACES: Workspace[] = [
+  { id: 'studio', label: 'Design Studio', icon: 'palette', description: 'Project-scoped visual construction workspace' },
   { id: 'command', label: 'Work (legacy)', icon: 'grid', description: 'Legacy mission canvas retained for compatibility' },
   { id: 'research', label: 'Research', icon: 'search', description: 'Sources, claims, and gaps' },
   { id: 'agents', label: 'Agents', icon: 'bot', description: 'Agent passports and authority' },
-  { id: 'connections', label: 'AI', icon: 'key', description: 'Connections, models, and Secret Vault references' },
+  { id: 'connections', label: 'AI Connections', icon: 'key', description: 'Connections, models, and Secret Vault references' },
   { id: 'operations', label: 'Ops (legacy)', icon: 'activity', description: 'Legacy product operations workspace' },
-  { id: 'settings', label: 'Settings', icon: 'settings', description: 'Security, providers, and boundaries' },
 ];
 
 export const WORKSPACES: Workspace[] = PRIMARY_WORKSPACES;
-export const MOBILE_WORKSPACES: Workspace[] = [...PRIMARY_WORKSPACES, SECONDARY_WORKSPACES[5]!];
+export const MOBILE_WORKSPACES: Workspace[] = PRIMARY_WORKSPACES;
 export const ALL_WORKSPACES: Workspace[] = [...PRIMARY_WORKSPACES, ...SECONDARY_WORKSPACES];
 
 export const SCREEN_META: Record<ScreenId, { eyebrow: string; title: string; description: string }> = {
@@ -54,13 +54,13 @@ export const SCREEN_META: Record<ScreenId, { eyebrow: string; title: string; des
   },
   modules: {
     eyebrow: 'Capability ecosystem',
-    title: 'Module & Agent Center',
-    description: 'Discover, verify, install, test, enable, and govern capabilities.',
+    title: 'Modules & Agents',
+    description: 'Discover, verify, install, test, enable, and govern modules and agents.',
   },
   scheduling: {
     eyebrow: 'Company operations',
-    title: 'Scheduling & Operations',
-    description: 'One central schedule with project-specific recurring work and honest run history.',
+    title: 'Schedules & Operations',
+    description: 'Recurring work, publishing, maintenance, growth, support, and product operations.',
   },
   command: {
     eyebrow: 'Legacy workspace',
@@ -78,9 +78,9 @@ export const SCREEN_META: Record<ScreenId, { eyebrow: string; title: string; des
     description: 'Passports, authority, health, and assignment without hidden autonomy.',
   },
   settings: {
-    eyebrow: 'Governance',
-    title: 'Settings & Security',
-    description: 'Appearance, approvals, providers, and the owner authority boundary.',
+    eyebrow: 'Governance & connections',
+    title: 'Settings & Connections',
+    description: 'Appearance, owner authority, security boundaries, providers, and connections.',
   },
   connections: {
     eyebrow: 'Intelligence',

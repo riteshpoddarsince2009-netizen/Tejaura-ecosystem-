@@ -6,14 +6,14 @@ const APP = '/forge-app.html';
 const ROUTES = [
   { hash: '#chats', heading: 'Chats' },
   { hash: '#projects', heading: 'Projects' },
-  { hash: '#modules', heading: 'Module & Agent Center' },
-  { hash: '#scheduling', heading: 'Scheduling & Operations' },
+  { hash: '#modules', heading: 'Modules & Agents' },
+  { hash: '#scheduling', heading: 'Schedules & Operations' },
   { hash: '#command', heading: 'Shape the AI ATLAS launch narrative' },
   { hash: '#project', heading: 'AI ATLAS' },
   { hash: '#research', heading: 'Research' },
   { hash: '#studio', heading: 'Design Studio' },
   { hash: '#agents', heading: 'Agent Control' },
-  { hash: '#settings', heading: 'Settings & Security' },
+  { hash: '#settings', heading: 'Settings & Connections' },
   { hash: '#connections', heading: 'AI Connections' },
   { hash: '#operations', heading: 'Operations Control' },
 ];
@@ -180,6 +180,56 @@ test.describe('Phase 2.5A forge app', () => {
     await expect(page.getByText('Not run yet').first()).toBeVisible();
   });
 
+  test('Projects creates a local draft and opens its workspace', async ({ page }) => {
+    await open(page, '#projects');
+    await page.getByRole('button', { name: 'New project' }).click();
+    await expect(page.getByRole('dialog', { name: 'Create a project' })).toBeVisible();
+    await page.getByLabel('Project name').fill('Harbour Notes');
+    await page.getByLabel('Project type').selectOption('Business');
+    await page.getByLabel('What is this project for?').fill('A quiet publishing project for coastal field notes.');
+    await page.getByRole('button', { name: 'Create project', exact: true }).click();
+    await expect(page.locator('main h1')).toHaveText('Harbour Notes');
+    await expect(page.getByText('Local draft project created')).toBeVisible();
+    await expect(page.getByText('Define the first outcome').first()).toBeVisible();
+  });
+
+  test('Project workspace provides a scoped local chat', async ({ page }) => {
+    await open(page, '#project');
+    await page.getByRole('tab', { name: 'Work', exact: true }).click();
+    await page.getByLabel('Project chat message').fill('What should we do next?');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(page.getByText(/I have the AI ATLAS context/)).toBeVisible();
+  });
+
+  test('Studio returns to the project workspace', async ({ page }) => {
+    await open(page, '#studio');
+    await page.getByRole('button', { name: 'Back to project' }).click();
+    await expect(page.locator('main h1')).toHaveText('AI ATLAS');
+  });
+
+  test('Schedules filters by operation category', async ({ page }) => {
+    await open(page, '#scheduling');
+    await page.getByLabel('Filter by category').selectOption('SEO');
+    await expect(page.locator('.tj-schedule-row')).toHaveCount(1);
+    await expect(page.locator('.tj-schedule-row').first()).toContainText('Weekly SEO audit');
+  });
+
+  test('Modules shows installed agents and their authority', async ({ page }) => {
+    await open(page, '#modules');
+    await page.getByRole('button', { name: 'Installed agents' }).click();
+    await expect(page.getByRole('heading', { name: 'Strategy Lead' }).first()).toBeVisible();
+    await page.locator('.tj-module-row').filter({ hasText: 'Strategy Lead' }).click();
+    await expect(page.getByText('Permitted actions')).toBeVisible();
+    await expect(page.getByText('Owner approval remains the L4 gate.')).toBeVisible();
+  });
+
+  test('Settings & Connections exposes the connections boundary', async ({ page }) => {
+    await open(page, '#settings');
+    await expect(page.getByText('AI Connections').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Open AI Connections' }).click();
+    await expect(page.locator('main h1')).toHaveText('AI Connections');
+  });
+
   test('axe WCAG 2.2 AA scan passes on every route', async ({ page }) => {
     for (const route of ROUTES) {
       await open(page, route.hash);
@@ -240,7 +290,7 @@ test.describe('Phase 2.5A mobile', () => {
   });
 
   test('mobile new workspaces have no overflow and pass axe', async ({ page }) => {
-    for (const hash of ['#chats', '#projects', '#modules', '#scheduling', '#studio']) {
+    for (const hash of ['#chats', '#projects', '#project', '#modules', '#scheduling', '#studio', '#settings']) {
       await open(page, hash);
       const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(scrollWidth, hash).toBeLessThanOrEqual(390);

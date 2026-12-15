@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Command, X } from 'lucide-react';
 import { ALL_WORKSPACES, SAMPLE_APPROVALS } from './data.ts';
+import { PROJECTS } from './redesign-data.ts';
+import type { ProjectSummary } from './redesign-data.ts';
 import type { Evidence, ScreenId, Theme } from './types.ts';
 import { Shell } from './components/Shell.tsx';
 import { Button, Icon, SampleBadge, StatusPill } from './components/Ui.tsx';
@@ -33,6 +35,7 @@ function readTheme(): Theme {
 export default function ForgeApp() {
   const [screen, setScreen] = useState<ScreenId>(readScreen);
   const [theme, setTheme] = useState<Theme>(readTheme);
+  const [projects, setProjects] = useState<ProjectSummary[]>(PROJECTS);
   const [selectedProjectId, setSelectedProjectId] = useState('proj-atlas');
   const [selectedAgentId, setSelectedAgentId] = useState('agent-strategy');
   const [compact, setCompact] = useState(false);
@@ -112,16 +115,28 @@ export default function ForgeApp() {
     setToast(message);
   }
 
+  function createProject(project: ProjectSummary) {
+    setProjects((current) => [project, ...current]);
+    setSelectedProjectId(project.id);
+  }
+
   const screenContent =
     screen === 'chats' ? (
-      <ChatsScreen projectId={selectedProjectId} onNavigate={navigate} onToast={showToast} />
+      <ChatsScreen projectId={selectedProjectId} projects={projects} onNavigate={navigate} onToast={showToast} />
     ) : screen === 'projects' ? (
-      <ProjectsScreen onSelectProject={setSelectedProjectId} onNavigate={navigate} onToast={showToast} />
+      <ProjectsScreen
+        projects={projects}
+        onSelectProject={setSelectedProjectId}
+        onCreateProject={createProject}
+        onNavigate={navigate}
+        onToast={showToast}
+      />
     ) : screen === 'command' ? (
       <CommandScreen onOpenEvidence={setEvidence} onOpenApprovals={() => setApprovalsOpen(true)} onToast={showToast} />
     ) : screen === 'project' ? (
       <ProjectScreen
         projectId={selectedProjectId}
+        projects={projects}
         onSelectProject={setSelectedProjectId}
         onNavigate={navigate}
         onToast={showToast}
@@ -129,7 +144,7 @@ export default function ForgeApp() {
     ) : screen === 'research' ? (
       <ResearchScreen onOpenEvidence={setEvidence} onToast={showToast} />
     ) : screen === 'studio' ? (
-      <StudioScreen onToast={showToast} />
+      <StudioScreen projectId={selectedProjectId} projects={projects} onNavigate={navigate} onToast={showToast} />
     ) : screen === 'modules' ? (
       <ModuleCenterScreen onToast={showToast} />
     ) : screen === 'scheduling' ? (

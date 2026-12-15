@@ -28,8 +28,8 @@ export function SettingsSecurityScreen({
   return (
     <>
       <div className="tj-page-head">
-        <p className="tj-eyebrow">Governance workspace · owner authority</p>
-        <h1>Settings &amp; Security</h1>
+        <p className="tj-eyebrow">Governance &amp; connections · owner authority</p>
+        <h1>Settings &amp; Connections</h1>
         <p>
           Appearance is local. Authority is not. This screen shows the intended control surface and the
           boundary between a visual prototype and the governed control plane.
@@ -166,7 +166,7 @@ export function SettingsSecurityScreen({
           <p className="tj-index-label">Owner review gate</p>
           <h3>Approve the direction before expanding the interface.</h3>
           <p>
-            The visual system, shell, and six representative workspaces are ready for review. No merge, deploy,
+            The visual system, shell, and five owner areas are ready for review. No merge, deploy,
             backend integration, or production change is authorised by this artifact.
           </p>
           <div className="tj-decision-actions">

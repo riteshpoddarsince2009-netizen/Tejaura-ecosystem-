@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import type { ReactNode } from 'react';
 import { Command, Menu, Moon, Sun, X } from 'lucide-react';
 import {
@@ -111,18 +112,20 @@ export function Shell(props: ShellProps) {
 
       <nav className="tj-rail" aria-label="Primary workspaces" inert={contextOpen || undefined}>
         <div className="tj-rail-mark" aria-label="TEJAURA">T</div>
-        {PRIMARY_WORKSPACES.map((workspace) => (
-          <button
-            key={workspace.id}
-            type="button"
-            className={cn('tj-rail-item', workspace.id === screen && 'is-active')}
-            aria-current={workspace.id === screen ? 'page' : undefined}
-            onClick={() => onNavigate(workspace.id)}
-            title={workspace.description}
-          >
-            <Icon name={workspace.icon as IconName} size={18} />
-            <span>{workspace.label}</span>
-          </button>
+        {PRIMARY_WORKSPACES.map((workspace, index) => (
+          <Fragment key={workspace.id}>
+            <button
+              type="button"
+              className={cn('tj-rail-item', index < 2 && 'is-emphasis', workspace.id === screen && 'is-active')}
+              aria-current={workspace.id === screen ? 'page' : undefined}
+              onClick={() => onNavigate(workspace.id)}
+              title={workspace.description}
+            >
+              <Icon name={workspace.icon as IconName} size={index < 2 ? 20 : 18} />
+              <span>{workspace.label}</span>
+            </button>
+            {index === 1 && <div className="tj-rail-divider" aria-hidden="true" />}
+          </Fragment>
         ))}
         <div className="tj-rail-spacer" />
         <button className="tj-rail-item" type="button" aria-label="More — open command index" onClick={onOpenCommand} title="All workspaces">

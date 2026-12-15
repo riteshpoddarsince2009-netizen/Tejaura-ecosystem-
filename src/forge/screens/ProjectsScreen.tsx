@@ -1,17 +1,19 @@
 import { useState } from 'react';
-import { ArrowUpRight, Plus, Search } from 'lucide-react';
-import { PROJECTS } from '../redesign-data.ts';
-import type { ProjectSummary } from '../redesign-data.ts';
+import { ArrowUpRight, Plus, Search, X } from 'lucide-react';
+import type { ProjectKind, ProjectSummary } from '../redesign-data.ts';
 import type { ScreenId } from '../types.ts';
 import { Button, StatusPill } from '../components/Ui.tsx';
 
 interface ProjectsScreenProps {
+  projects: ProjectSummary[];
   onSelectProject: (id: string) => void;
+  onCreateProject: (project: ProjectSummary) => void;
   onNavigate: (screen: ScreenId) => void;
   onToast: (message: string) => void;
 }
 
 const KINDS = ['All', 'Website', 'Product', 'Platform', 'Business'] as const;
+const PROJECT_KINDS: ProjectKind[] = ['Website', 'Product', 'Platform', 'Business'];
 
 function toneFor(project: ProjectSummary): 'ok' | 'wait' | 'stop' | 'neutral' {
   if (project.health === 'healthy') return 'ok';
@@ -20,10 +22,15 @@ function toneFor(project: ProjectSummary): 'ok' | 'wait' | 'stop' | 'neutral' {
   return 'neutral';
 }
 
-export function ProjectsScreen({ onSelectProject, onNavigate, onToast }: ProjectsScreenProps) {
+export function ProjectsScreen({ projects, onSelectProject, onCreateProject, onNavigate, onToast }: ProjectsScreenProps) {
   const [kind, setKind] = useState<(typeof KINDS)[number]>('All');
   const [query, setQuery] = useState('');
-  const visible = PROJECTS.filter((project) => {
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [summary, setSummary] = useState('');
+  const [newKind, setNewKind] = useState<ProjectKind>('Website');
+
+  const visible = projects.filter((project) => {
     const matchesKind = kind === 'All' || project.kind === kind;
     const matchesQuery = !query || `${project.name} ${project.summary}`.toLowerCase().includes(query.toLowerCase());
     return matchesKind && matchesQuery;
@@ -32,6 +39,33 @@ export function ProjectsScreen({ onSelectProject, onNavigate, onToast }: Project
   function open(project: ProjectSummary) {
     onSelectProject(project.id);
     onNavigate('project');
+  }
+
+  function create(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const cleanName = name.trim();
+    if (!cleanName) return;
+    const slug = cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'new-project';
+    const project: ProjectSummary = {
+      id: `proj-local-${Date.now()}`,
+      name: cleanName,
+      kind: newKind,
+      stage: 'Draft',
+      status: 'Draft',
+      health: 'draft',
+      summary: summary.trim() || 'A new local project draft. Define the first outcome in the project workspace.',
+      liveUrl: `${slug}.tejaura.dev`,
+      nextAction: 'Define the first outcome',
+      updated: 'Just now',
+      hasPreview: true,
+    };
+    onCreateProject(project);
+    onSelectProject(project.id);
+    setDialogOpen(false);
+    setName('');
+    setSummary('');
+    onNavigate('project');
+    onToast('Local draft project created. No backend record was written.');
   }
 
   return (
@@ -43,7 +77,7 @@ export function ProjectsScreen({ onSelectProject, onNavigate, onToast }: Project
           <p>Every website, product, and business system. Open a project to manage only what belongs to it.</p>
         </div>
         <div className="tj-page-actions">
-          <Button variant="primary" onClick={() => onToast('Project creation is not connected in this visual prototype.')}>
+          <Button variant="primary" onClick={() => setDialogOpen(true)}>
             <Plus size={14} aria-hidden="true" /> New project
           </Button>
         </div>
@@ -97,10 +131,47 @@ export function ProjectsScreen({ onSelectProject, onNavigate, onToast }: Project
         </div>
         <p className="tj-body-copy">
           The portfolio is a calm index, not a dashboard. Each project opens into its own live preview, team, work,
-          operations, growth, releases, and permissions. Central Operations coordinates the portfolio without mixing
+          operations, growth, releases, and permissions. Schedules & Operations coordinates the portfolio without mixing
           project data or memory.
         </p>
       </div>
+
+      {dialogOpen && (
+        <div className="tj-modal-backdrop" role="presentation" onMouseDown={() => setDialogOpen(false)}>
+          <div className="tj-project-create-dialog" role="dialog" aria-modal="true" aria-labelledby="create-project-title" onMouseDown={(event) => event.stopPropagation()}>
+            <div className="tj-dialog-head">
+              <div>
+                <p className="tj-kicker">Local prototype</p>
+                <h2 id="create-project-title">Create a project</h2>
+              </div>
+              <button type="button" className="tj-icon-btn" aria-label="Close create project" onClick={() => setDialogOpen(false)}>
+                <X size={15} aria-hidden="true" />
+              </button>
+            </div>
+            <p className="tj-body-copy">This creates a local draft only. No backend project, repository, domain, or deployment is created.</p>
+            <form className="tj-project-create-form" onSubmit={create}>
+              <label>
+                <span>Project name</span>
+                <input autoFocus value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. Field Notes" required />
+              </label>
+              <label>
+                <span>Project type</span>
+                <select value={newKind} onChange={(event) => setNewKind(event.target.value as ProjectKind)}>
+                  {PROJECT_KINDS.map((item) => <option key={item} value={item}>{item}</option>)}
+                </select>
+              </label>
+              <label>
+                <span>What is this project for?</span>
+                <textarea value={summary} onChange={(event) => setSummary(event.target.value)} placeholder="A short outcome or purpose…" rows={3} />
+              </label>
+              <div className="tj-dialog-actions">
+                <Button type="button" onClick={() => setDialogOpen(false)}>Cancel</Button>
+                <Button type="submit" variant="primary" disabled={!name.trim()}>Create project</Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

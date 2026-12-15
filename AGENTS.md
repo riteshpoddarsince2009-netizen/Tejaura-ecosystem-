@@ -216,14 +216,21 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
 
 ## Forge UI Restructure Notes
 
-- Primary workspace rail: **Chats → Projects → Studio → Modules → Operations**. Legacy
-  `Work`, `Research`, `Agents`, `Ops`, and `Settings` remain reachable from the command
-  palette (`More`) for compatibility.
+- Primary workspace rail: **Chats → Projects → Schedules → Modules → Settings**. Chats and
+  Projects are the two emphasized owner areas. Legacy `Work`, `Research`, `Agents`,
+  `Ops`, and `AI Connections` remain reachable from the command palette (`More`).
+- Design Studio is project-scoped, not a primary rail item. Open it from a project's
+  **Build & preview** tab; it includes a **Back to project** action and live implementation
+  progress. The project Work tab contains a scoped local chat.
 - New Forge screens live in `src/forge/screens/`: `ChatsScreen`, `ProjectsScreen`,
   `ProjectScreen`, `StudioScreen`, `ModuleCenterScreen`, `SchedulingScreen`.
-- Shared redesign model: `src/forge/redesign-data.ts`; live preview component:
+- Shared redesign model: `src/forge/redesign-data.ts`; design presets:
+  `src/forge/design-presets.ts`; live preview component:
   `src/forge/components/DesignPreview.tsx`; styles: `src/forge/redesign.css`.
-- The Forge prototype is local-state only. Do not claim a model, agent, scheduler,
+- The Forge prototype is local-state only. Project creation, schedules, module lifecycle,
+  agent controls, chat, and design edits are local. Do not claim a model, agent, scheduler,
   package install, approval, or backend mutation happened unless the code path proves it.
-- `tests/e2e/forge.spec.ts` covers the new routes, local interactions, mobile overflow,
-  and axe WCAG 2.2 AA scans. Run `npm run build && npm run test:e2e:preview`.
+- Review artifacts: `public/ui-review/index.html` gallery plus desktop/mobile PNGs.
+- `tests/e2e/forge.spec.ts` covers the five primary routes, project creation, project chat,
+  Studio return, schedule category filtering, installed agents, mobile overflow, and axe
+  WCAG 2.2 AA scans. Run `npm run build && npm run test:e2e:preview`.

@@ -1,11 +1,16 @@
 import { useMemo, useState } from 'react';
-import { Check, Download, History, Monitor, RefreshCw, Smartphone, Sparkles } from 'lucide-react';
-import { DEFAULT_DESIGN, DesignPreview } from '../components/DesignPreview.tsx';
+import { ArrowLeft, Check, Download, History, Monitor, RefreshCw, Smartphone, Sparkles } from 'lucide-react';
+import { DesignPreview } from '../components/DesignPreview.tsx';
 import type { DesignState, PreviewAccent, PreviewDensity, PreviewHero, PreviewNav, PreviewViewport } from '../components/DesignPreview.tsx';
 import { DESIGN_VERSIONS } from '../redesign-data.ts';
+import type { ProjectSummary } from '../redesign-data.ts';
+import { designForProject } from '../design-presets.ts';
 import { Button, cn } from '../components/Ui.tsx';
 
 interface StudioScreenProps {
+  projectId: string;
+  projects: ProjectSummary[];
+  onNavigate: (screen: 'project' | 'chats' | 'projects' | 'scheduling' | 'modules' | 'settings' | 'studio' | 'command' | 'research' | 'agents' | 'connections' | 'operations') => void;
   onToast: (message: string) => void;
 }
 
@@ -17,11 +22,13 @@ interface Version {
   state: DesignState;
 }
 
-const INITIAL_VERSIONS: Version[] = [
-  { ...DESIGN_VERSIONS[0]!, state: DEFAULT_DESIGN },
-  { ...DESIGN_VERSIONS[1]!, state: { ...DEFAULT_DESIGN, nav: 'minimal' } },
-  { ...DESIGN_VERSIONS[2]!, state: { ...DEFAULT_DESIGN, nav: 'full' } },
-];
+function initialVersions(base: Version['state']): Version[] {
+  return [
+    { ...DESIGN_VERSIONS[0]!, state: base },
+    { ...DESIGN_VERSIONS[1]!, state: { ...base, nav: 'minimal' } },
+    { ...DESIGN_VERSIONS[2]!, state: { ...base, nav: 'full' } },
+  ];
+}
 
 const SECTIONS = [
   { id: 'hero', label: 'Hero', detail: 'Headline, body, actions' },
@@ -57,16 +64,27 @@ function nextHero(hero: PreviewHero): PreviewHero {
   return hero === 'editorial' ? 'split' : hero === 'split' ? 'product' : 'editorial';
 }
 
-export function StudioScreen({ onToast }: StudioScreenProps) {
-  const [design, setDesign] = useState<DesignState>(DEFAULT_DESIGN);
+export function StudioScreen({ projectId, projects, onNavigate, onToast }: StudioScreenProps) {
+  const project = projects.find((item) => item.id === projectId) ?? projects[0]!;
+  const projectDesign = useMemo(() => designForProject(project), [project]);
+  const [design, setDesign] = useState<DesignState>(projectDesign);
   const [viewport, setViewport] = useState<PreviewViewport>('desktop');
   const [activeSection, setActiveSection] = useState('hero');
   const [instruction, setInstruction] = useState('');
-  const [versions, setVersions] = useState<Version[]>(INITIAL_VERSIONS);
+  const [versions, setVersions] = useState<Version[]>(() => initialVersions(projectDesign));
   const [note, setNote] = useState('Live canvas ready. Changes update this preview immediately.');
   const [previewKey, setPreviewKey] = useState(0);
 
   const activeLabel = useMemo(() => SECTIONS.find((section) => section.id === activeSection)?.label ?? 'Canvas', [activeSection]);
+  const progress = [
+    { label: 'Structure', value: 100, state: 'complete' },
+    { label: 'Hero', value: 100, state: 'complete' },
+    { label: 'Proof', value: design.sections.includes('proof') ? 100 : 0, state: design.sections.includes('proof') ? 'complete' : 'missing' },
+    { label: 'Features', value: design.sections.includes('features') ? 100 : 0, state: design.sections.includes('features') ? 'complete' : 'missing' },
+    { label: 'CTA', value: design.sections.includes('cta') ? 100 : 0, state: design.sections.includes('cta') ? 'complete' : 'missing' },
+    { label: 'Mobile pass', value: 92, state: 'in-progress' },
+    { label: 'Accessibility', value: 80, state: 'in-progress' },
+  ];
 
   function applyInstruction() {
     const text = instruction.trim();
@@ -117,7 +135,7 @@ export function StudioScreen({ onToast }: StudioScreenProps) {
   }
 
   function reset() {
-    setDesign(DEFAULT_DESIGN);
+    setDesign(projectDesign);
     setViewport('desktop');
     setNote('Canvas reset to the first local version.');
     onToast('Local canvas reset. No backend project was changed.');
@@ -127,15 +145,29 @@ export function StudioScreen({ onToast }: StudioScreenProps) {
     <div className="tj-design-layout">
       <aside className="tj-design-sidebar" aria-label="Design sections">
         <h1 style={{ fontFamily: 'var(--tj-font-display)', fontSize: 30, fontWeight: 400, lineHeight: 1, letterSpacing: '-0.03em', marginBottom: 4 }}>Design Studio</h1>
-        <p className="tj-body-copy" style={{ fontSize: 11, marginBottom: 18 }}>AI ATLAS · live visual construction</p>
+        <p className="tj-body-copy" style={{ fontSize: 11, marginBottom: 18 }}>{project.name} · live visual construction</p>
         <p className="tj-index-label">Sections</p>
-        {SECTIONS.map((section) => (
-          <button key={section.id} type="button" className={cn('tj-design-section-button', activeSection === section.id && 'is-active')} aria-pressed={activeSection === section.id} onClick={() => setActiveSection(section.id)}>
-            <span>{section.label}</span>
-            <small>{section.detail}</small>
-          </button>
-        ))}
+        <div className="tj-design-section-list">
+          {SECTIONS.map((section) => (
+            <button key={section.id} type="button" className={cn('tj-design-section-button', activeSection === section.id && 'is-active')} aria-pressed={activeSection === section.id} onClick={() => setActiveSection(section.id)}>
+              <span>{section.label}</span>
+              <small>{section.detail}</small>
+            </button>
+          ))}
+        </div>
         <div style={{ marginTop: 20 }}>
+          <p className="tj-index-label">Implementation</p>
+          <div className="tj-build-progress" aria-label="Implementation progress">
+            {progress.map((item) => (
+              <div className={cn('tj-build-progress-row', `is-${item.state}`)} key={item.label}>
+                <span>{item.label}</span>
+                <div className="tj-build-progress-bar" aria-hidden="true"><i style={{ width: `${item.value}%` }} /></div>
+                <small>{item.value}%</small>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="tj-design-history" style={{ marginTop: 20 }}>
           <p className="tj-index-label">History</p>
           <div className="tj-version-list">
             {versions.slice(0, 4).map((version) => (
@@ -151,7 +183,10 @@ export function StudioScreen({ onToast }: StudioScreenProps) {
       <section className="tj-design-canvas-wrap" aria-label="Live design canvas">
         <div className="tj-design-toolbar">
           <div className="tj-design-toolbar-group">
-            <span className="tj-kicker">Canvas</span>
+            <button type="button" className="tj-back-link" onClick={() => onNavigate('project')}>
+              <ArrowLeft size={13} aria-hidden="true" /> Back to project
+            </button>
+            <span className="tj-kicker">{project.name}</span>
             <span className="tj-tag">{activeLabel}</span>
             <span className="tj-tag">1440 / 390</span>
           </div>
@@ -165,7 +200,7 @@ export function StudioScreen({ onToast }: StudioScreenProps) {
           </div>
         </div>
         <div className="tj-design-canvas">
-          <DesignPreview key={previewKey} state={design} viewport={viewport} projectName="AI ATLAS" />
+          <DesignPreview key={previewKey} state={design} viewport={viewport} projectName={project.name} />
         </div>
       </section>
 

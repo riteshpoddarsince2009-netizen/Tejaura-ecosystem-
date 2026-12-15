@@ -13,15 +13,17 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react';
-import { DESIGN_VERSIONS, PROJECTS, detailForProject, projectById } from '../redesign-data.ts';
+import { DESIGN_VERSIONS, PROJECT_DETAILS } from '../redesign-data.ts';
 import type { ProjectDetail, ProjectSummary } from '../redesign-data.ts';
 import type { ScreenId } from '../types.ts';
-import { DesignPreview, DEFAULT_DESIGN } from '../components/DesignPreview.tsx';
-import type { DesignState, PreviewViewport } from '../components/DesignPreview.tsx';
+import { DesignPreview } from '../components/DesignPreview.tsx';
+import type { PreviewViewport } from '../components/DesignPreview.tsx';
+import { designForProject } from '../design-presets.ts';
 import { Button, StatusPill } from '../components/Ui.tsx';
 
 interface ProjectScreenProps {
   projectId: string;
+  projects: ProjectSummary[];
   onSelectProject: (id: string) => void;
   onNavigate: (screen: ScreenId) => void;
   onToast: (message: string) => void;
@@ -47,28 +49,6 @@ function healthTone(project: ProjectSummary): 'ok' | 'wait' | 'stop' | 'neutral'
   return 'neutral';
 }
 
-function designFor(project: ProjectSummary): DesignState {
-  if (project.id === 'proj-site') {
-    return {
-      ...DEFAULT_DESIGN,
-      eyebrow: 'TEJAURA · an operating environment',
-      headline: 'Build the business, not another dashboard.',
-      body: 'A calm control surface for projects, agents, schedules, and the evidence behind every decision.',
-      cta: 'Open the workspace',
-    };
-  }
-  if (project.id === 'proj-vault') {
-    return {
-      ...DEFAULT_DESIGN,
-      accent: 'verdigris',
-      eyebrow: 'MODEL VAULT · governed local intelligence',
-      headline: 'Every model has a home, a role, and a boundary.',
-      body: 'Register local models, verify capability truth, and keep provider access inside the owner policy.',
-      cta: 'Review the vault',
-    };
-  }
-  return { ...DEFAULT_DESIGN, eyebrow: `${project.name.toUpperCase()} · project preview`, headline: project.summary, body: project.nextAction };
-}
 
 function StatGrid({ detail }: { detail: ProjectDetail }) {
   return (
@@ -85,6 +65,7 @@ function StatGrid({ detail }: { detail: ProjectDetail }) {
 }
 
 function TaskList({ detail, onNavigate }: { detail: ProjectDetail; onNavigate: (screen: ScreenId) => void }) {
+  if (detail.tasks.length === 0) return <p className="tj-empty-note">No tasks yet. Ask TEJAURA to define the first outcome for this project.</p>;
   return (
     <div className="tj-list">
       {detail.tasks.map((task) => (
@@ -106,6 +87,7 @@ function TaskList({ detail, onNavigate }: { detail: ProjectDetail; onNavigate: (
 }
 
 function ScheduleList({ detail, onNavigate }: { detail: ProjectDetail; onNavigate: (screen: ScreenId) => void }) {
+  if (detail.schedules.length === 0) return <p className="tj-empty-note">No recurring work yet. Create a schedule from Schedules & Operations.</p>;
   return (
     <div className="tj-list">
       {detail.schedules.map((schedule) => (
@@ -142,13 +124,91 @@ function IncidentList({ detail }: { detail: ProjectDetail }) {
   );
 }
 
-export function ProjectScreen({ projectId, onSelectProject, onNavigate, onToast }: ProjectScreenProps) {
-  const project = projectById(projectId);
-  const detail = detailForProject(projectId);
+function draftDetailFor(project: ProjectSummary): ProjectDetail {
+  return {
+    projectId: project.id,
+    focus: 'Define the first outcome',
+    focusNote: 'This is a local draft. The workspace is ready, but no backend project, repository, or deployment exists yet.',
+    tasks: [],
+    schedules: [],
+    incidents: [],
+    team: [],
+    files: [],
+    releases: [],
+    metrics: [
+      { label: 'Tasks', value: '0', note: 'No work started', source: 'Local draft', freshness: 'fresh' },
+      { label: 'Schedules', value: '0', note: 'No recurring work', source: 'Local draft', freshness: 'fresh' },
+      { label: 'Open incidents', value: '0', note: 'No monitoring connected', source: 'Local draft', freshness: 'fresh' },
+    ],
+    seo: [{ label: 'Indexed pages', value: '0', note: 'Draft project; not indexed' }],
+    support: [{ label: 'Open conversations', value: '0', note: 'Support inbox not connected' }],
+    integrations: ['Local preview server (reference only)'],
+    permissions: ['Owner: full control', 'No agents assigned'],
+    activity: [{ time: 'Just now', text: 'Local draft project created.', owner: 'Owner' }],
+  };
+}
+
+function ProjectChat({ project, onNavigate, onToast }: { project: ProjectSummary; onNavigate: (screen: ScreenId) => void; onToast: (message: string) => void }) {
+  const [messages, setMessages] = useState<Array<{ id: string; role: 'owner' | 'tejaura'; body: string }>>([
+    {
+      id: 'project-chat-intro',
+      role: 'tejaura',
+      body: `This chat is scoped to ${project.name}. I can help plan work, inspect the preview, prepare schedules, or review project evidence.`,
+    },
+  ]);
+  const [draft, setDraft] = useState('');
+
+  function send(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const text = draft.trim();
+    if (!text) return;
+    const lower = text.toLowerCase();
+    const reply = lower.includes('schedule')
+      ? `I can prepare a schedule for ${project.name}. Open Schedules & Operations to review the draft before it is activated.`
+      : lower.includes('preview') || lower.includes('design') || lower.includes('website')
+        ? `The live preview for ${project.name} is in Build & preview. Open the visual construction workspace to inspect and change the current implementation.`
+        : `I have the ${project.name} context. In the connected product I would prepare a scoped plan, check verified capabilities, and request owner approval before external effects.`;
+    setMessages((current) => [
+      ...current,
+      { id: `owner-${Date.now()}`, role: 'owner', body: text },
+      { id: `tejaura-${Date.now()}`, role: 'tejaura', body: reply },
+    ]);
+    setDraft('');
+    onToast('Local project chat only — no model or agent was called.');
+  }
+
+  return (
+    <section className="tj-project-wide-panel tj-project-chat-panel">
+      <div className="tj-section-title"><h2>Project chat</h2><span>Scoped to {project.name}</span></div>
+      <div className="tj-project-chat-log" role="log" aria-live="polite" aria-label={`${project.name} project chat`}>
+        {messages.map((message) => (
+          <div key={message.id} className={message.role === 'owner' ? 'tj-project-chat-message is-owner' : 'tj-project-chat-message'}>
+            <span>{message.role === 'owner' ? 'RP' : 'T'}</span>
+            <p>{message.body}</p>
+          </div>
+        ))}
+      </div>
+      <form className="tj-project-chat-composer" onSubmit={send}>
+        <label htmlFor="project-chat-input" className="tj-sr-only">Project chat message</label>
+        <input id="project-chat-input" aria-label="Project chat message" placeholder={`Ask about ${project.name}…`} value={draft} onChange={(event) => setDraft(event.target.value)} />
+        <Button type="submit" variant="primary" disabled={!draft.trim()}>Send</Button>
+      </form>
+      <div className="tj-inline-actions" style={{ marginTop: 10 }}>
+        <Button variant="quiet" onClick={() => onNavigate('chats')}><MessageSquare size={13} /> Open full chat</Button>
+        <Button variant="quiet" onClick={() => onNavigate('scheduling')}><CalendarClock size={13} /> Open central schedule</Button>
+      </div>
+      <p className="tj-empty-note" style={{ marginTop: 8 }}>Local prototype only. No model, agent, approval, or audit service is connected.</p>
+    </section>
+  );
+}
+
+export function ProjectScreen({ projectId, projects, onSelectProject, onNavigate, onToast }: ProjectScreenProps) {
+  const project = projects.find((item) => item.id === projectId) ?? projects[0]!;
+  const detail = PROJECT_DETAILS[project.id] ?? draftDetailFor(project);
   const [tab, setTab] = useState<ProjectTab>('overview');
   const [viewport, setViewport] = useState<PreviewViewport>('desktop');
   const [previewKey, setPreviewKey] = useState(0);
-  const design = useMemo(() => designFor(project), [project]);
+  const design = useMemo(() => designForProject(project), [project]);
   const tone = healthTone(project);
 
   return (
@@ -256,7 +316,7 @@ export function ProjectScreen({ projectId, onSelectProject, onNavigate, onToast 
               <section className="tj-panel tj-panel-pad">
                 <div className="tj-section-title"><h2>Project switcher</h2><span>Portfolio</span></div>
                 <div className="tj-list">
-                  {PROJECTS.filter((item) => item.id !== project.id).slice(0, 3).map((item) => (
+                  {projects.filter((item) => item.id !== project.id).slice(0, 3).map((item) => (
                     <button key={item.id} type="button" className="tj-list-row" style={{ width: '100%', border: 0, background: 'transparent', textAlign: 'left' }} onClick={() => onSelectProject(item.id)}>
                       <span><strong>{item.name}</strong><small>{item.kind} · {item.status}</small></span>
                       <ArrowUpRight size={13} aria-hidden="true" />
@@ -329,14 +389,7 @@ export function ProjectScreen({ projectId, onSelectProject, onNavigate, onToast 
                 <ScheduleList detail={detail} onNavigate={onNavigate} />
               </section>
             </div>
-            <section className="tj-project-wide-panel">
-              <div className="tj-section-title"><h2>Project chat</h2><span>Context stays with this project</span></div>
-              <p>Ask TEJAURA to create, modify, research, manage, or operate this project. The chat inherits the project scope and cannot silently cross into another project.</p>
-              <div className="tj-inline-actions" style={{ marginTop: 12 }}>
-                <Button variant="primary" onClick={() => onNavigate('chats')}><MessageSquare size={13} /> Open project chat</Button>
-                <Button onClick={() => onNavigate('scheduling')}><CalendarClock size={13} /> Open central schedule</Button>
-              </div>
-            </section>
+            <ProjectChat project={project} onNavigate={onNavigate} onToast={onToast} />
           </div>
         )}
 

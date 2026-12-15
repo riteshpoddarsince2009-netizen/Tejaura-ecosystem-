@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, ArrowUp, Bot, Paperclip, Plus, Search, Sparkles } from 'lucide-react';
-import { CHAT_PROMPTS, CHAT_THREADS, PROJECTS, projectById } from '../redesign-data.ts';
-import type { ChatMessage, ChatThread } from '../redesign-data.ts';
+import { CHAT_PROMPTS, CHAT_THREADS, projectById } from '../redesign-data.ts';
+import type { ChatMessage, ChatThread, ProjectSummary } from '../redesign-data.ts';
 import type { ScreenId } from '../types.ts';
 import { Button, cn } from '../components/Ui.tsx';
 
 interface ChatsScreenProps {
   projectId: string;
+  projects: ProjectSummary[];
   onNavigate: (screen: ScreenId) => void;
   onToast: (message: string) => void;
 }
@@ -42,7 +43,7 @@ function responseFor(text: string): ChatMessage {
     return {
       id: `local-${Date.now()}`,
       role: 'tejaura',
-      body: 'I can prepare a schedule with an idempotency key, project scope, assigned agent, priority, and approval rule. Open Scheduling & Operations to review the draft before it is activated.',
+      body: 'I can prepare a schedule with an idempotency key, project scope, assigned agent, priority, and approval rule. Open Schedules & Operations to review the draft before it is activated.',
       meta: 'Schedule draft prepared locally',
       plan: [
         { label: 'Resolve project and timezone', capability: 'Scheduling', status: 'ready' },
@@ -72,7 +73,7 @@ function responseFor(text: string): ChatMessage {
   };
 }
 
-export function ChatsScreen({ projectId, onNavigate, onToast }: ChatsScreenProps) {
+export function ChatsScreen({ projectId, projects, onNavigate, onToast }: ChatsScreenProps) {
   const [activeId, setActiveId] = useState(CHAT_THREADS[0]!.id);
   const [localMessages, setLocalMessages] = useState<Record<string, ChatMessage[]>>({});
   const [draft, setDraft] = useState('');
@@ -132,7 +133,7 @@ export function ChatsScreen({ projectId, onNavigate, onToast }: ChatsScreenProps
         </div>
         <div className="tj-chat-list-group">
           <p className="tj-index-label">Project context</p>
-          {PROJECTS.slice(0, 4).map((project) => (
+          {projects.slice(0, 4).map((project) => (
             <button key={project.id} type="button" className="tj-chat-thread-button" onClick={() => onNavigate('project')}>
               <strong>{project.name}</strong>
               <small>{project.kind} · {project.status}</small>
