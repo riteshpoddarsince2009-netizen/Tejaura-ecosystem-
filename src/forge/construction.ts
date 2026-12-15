@@ -167,7 +167,7 @@ export const QUALITY_CHECKS: QualityCheck[] = [
   { label: 'TypeScript', detail: 'npx tsc --noEmit · pass', status: 'pass' },
   { label: 'Unit and contract tests', detail: '130 tests · 122 pass · 8 skipped · 0 fail', status: 'pass' },
   { label: 'Production build', detail: 'Vite build · index, prototype, forge, forge-app', status: 'pass' },
-  { label: 'Browser regression', detail: '88 Playwright tests · 88 pass', status: 'pass' },
+  { label: 'Browser regression', detail: '91 Playwright tests · 91 pass', status: 'pass' },
   { label: 'axe WCAG 2.2 AA', detail: '7 desktop routes + 390px mobile + workbench · 0 violations', status: 'pass' },
   { label: '390px overflow', detail: 'scrollWidth 390 · no horizontal overflow', status: 'pass' },
 ];

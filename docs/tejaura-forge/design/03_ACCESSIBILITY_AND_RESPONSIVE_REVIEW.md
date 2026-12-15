@@ -28,7 +28,7 @@ AI Provider Connections, Approval Inbox, and the six Phase 2.5A workspaces.
 | Reduced motion | CSS `prefers-reduced-motion` rule | non-essential transitions disabled |
 | Automated WCAG 2.2 A/AA rules | axe-core via Playwright, seven desktop routes + 390px mobile + workbench | 0 violations |
 | Backend boundary | Contract test scanning `src/forge` | no backend or streaming API usage |
-| Browser regression | `npm run test:e2e:preview` | 88 tests, 88 pass |
+| Browser regression | `npm run test:e2e:preview` | 91 tests, 91 pass |
 
 Command used for the automated pass:
 

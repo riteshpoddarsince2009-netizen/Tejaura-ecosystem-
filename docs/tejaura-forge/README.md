@@ -274,7 +274,44 @@ The representative UI is at `/forge-app.html#operations`. It uses sample product
 tasks, schedules, incidents, and reports. It makes no monitoring, deployment, provider, or
 credential request.
 
-## 8. Reading order
+## 8. Architecture package: Continuous Operations
+
+The Continuous Operations package defines the next phase: Interactive, Background, and
+Self-Improvement modes; durable execution; continuous product operations; evidence-based
+growth; self-improvement with independent review; owner governance; and the actual runtime
+required for persistent execution.
+
+- [continuous-operations/README.md](continuous-operations/README.md) — scope, current
+  evidence, non-claims, and migration registry.
+- [continuous-operations/00_ARCHITECTURE.md](continuous-operations/00_ARCHITECTURE.md) —
+  invariants, layers, topology, current-vs-target.
+- [continuous-operations/01_OPERATING_MODES.md](continuous-operations/01_OPERATING_MODES.md)
+  — Interactive, Background, and Self-Improvement contracts.
+- [continuous-operations/02_FAST_EXECUTION_INFRASTRUCTURE.md](continuous-operations/02_FAST_EXECUTION_INFRASTRUCTURE.md)
+  — durable queue, workers, priority, routing, caching, checkpoints, logs, scaling.
+- [continuous-operations/03_CONTINUOUS_PRODUCT_OPERATIONS.md](continuous-operations/03_CONTINUOUS_PRODUCT_OPERATIONS.md)
+  — product memory, objectives, cadence, support, deployment, publishing.
+- [continuous-operations/04_SELF_IMPROVEMENT_ENGINE.md](continuous-operations/04_SELF_IMPROVEMENT_ENGINE.md)
+  — detect, evidence, propose, isolate, compare, review, apply, roll back.
+- [continuous-operations/05_BUSINESS_GROWTH_OPERATIONS.md](continuous-operations/05_BUSINESS_GROWTH_OPERATIONS.md)
+  — SEO, performance, content, social, competitors, feedback, analytics.
+- [continuous-operations/06_OWNER_GOVERNANCE_AND_SECURITY.md](continuous-operations/06_OWNER_GOVERNANCE_AND_SECURITY.md)
+  — default deny, action matrix, approvals, audit, pause, rollback.
+- [continuous-operations/07_DATA_MODEL_AND_API.md](continuous-operations/07_DATA_MODEL_AND_API.md)
+  — corrected migration registry, tables, routes, events, errors.
+- [continuous-operations/08_DEPENDENCY_MAP_AND_PHASED_PLAN.md](continuous-operations/08_DEPENDENCY_MAP_AND_PHASED_PLAN.md)
+  — CO-0 to CO-7, dependencies, gates, rollback.
+- [continuous-operations/09_INFRASTRUCTURE_AND_RUNTIME.md](continuous-operations/09_INFRASTRUCTURE_AND_RUNTIME.md)
+  — the actual runtime required for persistent execution.
+- [continuous-operations/10_TEST_STRATEGY_AND_ACCEPTANCE.md](continuous-operations/10_TEST_STRATEGY_AND_ACCEPTANCE.md)
+  — unit, contract, integration, fault, security, load, and acceptance tests.
+- [continuous-operations/11_LIMITATIONS_AND_REVIEW_CHECKLIST.md](continuous-operations/11_LIMITATIONS_AND_REVIEW_CHECKLIST.md)
+  — honest limits, open decisions, owner review checklist.
+
+This package is design only. It does not add a worker loop, migration, route, connector,
+publishing path, or self-improvement runtime.
+
+## 9. Reading order
 
 1. [MASTER_ARCHITECTURE.md](MASTER_ARCHITECTURE.md) — target shape and boundaries.
 2. [EXISTING_STAGE46_GAP_ANALYSIS.md](EXISTING_STAGE46_GAP_ANALYSIS.md) — what already
@@ -291,7 +328,7 @@ credential request.
 
 ---
 
-## 9. Scope boundary
+## 10. Scope boundary
 
 This specification does **not** authorise:
 

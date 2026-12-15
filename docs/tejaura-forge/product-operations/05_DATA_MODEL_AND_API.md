@@ -26,14 +26,14 @@ record that already exists.
 
 ## 2. Migration sequence
 
-Phase 2.4 already plans Migrations 5–7. Product Operations must not renumber them.
+Phase 2.4 already reserves Migrations 5–10. Product Operations must not renumber them. The original 8–11 numbering collided with the core block; this package now uses 11–14. See [../continuous-operations/README.md](../continuous-operations/README.md) §7.
 
 | Migration | Name | Contents | Gate |
 |---|---|---|---|
-| 8 | `008_product_operations_registry` | `product_operations_profile`, `product_teams`, `product_team_members` | H3/H5/H6 closed for mutations |
-| 9 | `009_product_operations_scheduling` | `schedules` additive columns, `task_dependencies`, `tasks` additive columns | H6 closed; schedule idempotency tested |
-| 10 | `010_product_operations_incidents` | `incidents`, `incident_events`, `incident_actions`, `product_health_samples` | Audit and approval path tested |
-| 11 | `011_product_operations_knowledge_reports` | `product_knowledge_entries`, `operations_reports` | Read-only reports tested |
+| 11 | `011_product_operations_registry` | `product_operations_profile`, `product_teams`, `product_team_members` | H3/H5/H6 closed for mutations |
+| 12 | `012_product_operations_scheduling` | `schedules` additive columns, `task_dependencies`, `tasks` additive columns | H6 closed; schedule idempotency tested |
+| 13 | `013_product_operations_incidents` | `incidents`, `incident_events`, `incident_actions`, `product_health_samples` | Audit and approval path tested |
+| 14 | `014_product_operations_knowledge_reports` | `product_knowledge_entries`, `operations_reports` | Read-only reports tested |
 
 All migrations are additive, idempotent, and reversible by feature flag. No destructive
 `ALTER TABLE` and no data loss.

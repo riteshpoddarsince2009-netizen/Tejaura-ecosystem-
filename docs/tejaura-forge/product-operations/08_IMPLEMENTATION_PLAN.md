@@ -39,7 +39,7 @@ question.
 
 **Goal:** Register products and teams; show real records without mutations.
 
-Scope: Migration 8; read routes for products, teams, and central view; product/team scope
+Scope: Migration 11; read routes for products, teams, and central view; product/team scope
 enforcement; UI wired to real read-only data behind a feature flag; sample mode remains the
 default for the prototype.
 
@@ -54,7 +54,7 @@ Exit gate: no mutation route; no monitoring claim; owner review of real records.
 
 **Goal:** Create and run recurring operational work with evidence.
 
-Scope: Migration 9; schedule materialisation with per-slot idempotency; task create/update
+Scope: Migration 12; schedule materialisation with per-slot idempotency; task create/update
 with scope and evidence; overdue/blocked queries; UI for schedule and task coordination.
 
 Tests: duplicate slot prevention; missed-slot record; paused team creates no tasks;
@@ -69,7 +69,7 @@ Exit gate: H6 closed; scheduler and task tests pass; owner review of a real main
 
 **Goal:** Connect at least one real signal and manage incidents honestly.
 
-Scope: Migration 10; one real health integration per approved signal type; incident
+Scope: Migration 13; one real health integration per approved signal type; incident
 lifecycle and owner escalation; recovery verification; UI for incidents and health.
 
 Tests: unknown signal is not healthy; duplicate alert dedupe; SEV1/SEV2 close requires
@@ -84,7 +84,7 @@ fabricated metric in the UI.
 
 **Goal:** Give each team its operational context and reporting surface.
 
-Scope: Migration 11; team responsibilities, assignments, history; product and consolidated
+Scope: Migration 14; team responsibilities, assignments, history; product and consolidated
 reports; evidence links; owner decision record.
 
 Tests: knowledge visibility; report evidence references; cross-product report aggregation;

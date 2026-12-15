@@ -53,7 +53,7 @@
 
 ## 6. Data and API decisions
 
-- [ ] Approve Migration 8–11 scope.
+- [ ] Approve Migration 11–14 scope.
 - [ ] Approve the additive schedule/task columns.
 - [ ] Approve the dependency table.
 - [ ] Approve the incident and health sample tables.

@@ -190,3 +190,26 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
   `#operations` route, tab switching, mobile overflow, and axe checks.
 - Product Operations package commit: `6ece9a2` on `control-panel-prototype`. PR #5 is open
   and unmerged; pushing the branch updated it. Full browser suite: 91/91 pass.
+
+## Continuous Operations Architecture Notes
+
+- New design package: `docs/tejaura-forge/continuous-operations/`. It is design-only and
+  adds no runtime, migration, route, connector, publishing path, or self-improvement engine.
+- Core facts at `3c7c253`: `STAGE3_MIGRATIONS` contains versions 1–4 only. Migrations 5–10
+  are Phase 2.4 design only. H1–H6 remain open.
+- The delegation queue is manually triggered by `POST /api/stage46/queue/process`; it is not
+  continuously scheduled. `server.ts` starts only the orchestrator worker loop in the API
+  process.
+- `ModelLifecycleManager` limits are in memory per process. Continuous operations requires
+  durable cross-process resource leases before running multiple worker processes.
+- Migration order is fixed in the design: core 5–10, Product Operations 11–14 (renumbered
+  from 8–11), Continuous Operations 15–20. Do not reuse a migration number.
+- Background work does not continue when the host/runtime is stopped. Persistent execution
+  requires an always-on host, persistent volume, process supervisor, separate worker,
+  durable scheduler, backups, and a watchdog.
+- New governance actions are proposals only. Reuse the existing policy catalog, approval
+  service, audit logger, Secret Vault, model registry, and product operations registry.
+- The self-improvement engine must separate proposer, implementer, evaluator, QA, security,
+  and approver. No agent may approve or apply its own sensitive change.
+- Before implementation, read
+  `docs/tejaura-forge/continuous-operations/11_LIMITATIONS_AND_REVIEW_CHECKLIST.md`.
