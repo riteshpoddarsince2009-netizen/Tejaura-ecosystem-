@@ -145,6 +145,70 @@ lifecycle needs. See [ADRs](ARCHITECTURE_DECISION_RECORDS.md).
 | [EXISTING_STAGE46_GAP_ANALYSIS.md](EXISTING_STAGE46_GAP_ANALYSIS.md) | What Stage 4.6 actually implements, what is tested, and what is missing for FORGE |
 | [ARCHITECTURE_DECISION_RECORDS.md](ARCHITECTURE_DECISION_RECORDS.md) | Major decisions, alternatives considered, and consequences |
 
+### Core-first implementation set
+
+These documents translate the target architecture into the first reusable core build. They
+are planning only; no production code is changed.
+
+| Document | What it answers |
+|---|---|
+| [core/README.md](core/README.md) | Status labels, baseline, build order, and document index |
+| [core/01_CORE_MASTER_ARCHITECTURE.md](core/01_CORE_MASTER_ARCHITECTURE.md) | Target layers, boundaries, deployment topology, and invariants |
+| [core/02_CORE_MODULE_MAP.md](core/02_CORE_MODULE_MAP.md) | Every module, responsibility, interface, dependency, and ownership rule |
+| [core/03_CORE_DATA_MODEL_PLAN.md](core/03_CORE_DATA_MODEL_PLAN.md) | Entities, keys, ownership, versioning, isolation, and migrations |
+| [core/04_CORE_API_AND_EVENT_CONTRACTS.md](core/04_CORE_API_AND_EVENT_CONTRACTS.md) | HTTP conventions, endpoints, events, idempotency, ETag, and SSE |
+| [core/05_AI_PROVIDER_ABSTRACTION.md](core/05_AI_PROVIDER_ABSTRACTION.md) | Provider registry, adapters, capabilities, credentials, and routing |
+| [core/06_BUSINESS_OPERATING_WORKFLOW.md](core/06_BUSINESS_OPERATING_WORKFLOW.md) | Opportunity-to-operations lifecycle, evidence, and owner gates |
+| [core/07_AGENT_INTEGRATION_PLAN.md](core/07_AGENT_INTEGRATION_PLAN.md) | Passports, execution paths, delegation, evaluation, and phases |
+| [core/08_SECURITY_AND_APPROVAL_MATRIX.md](core/08_SECURITY_AND_APPROVAL_MATRIX.md) | Authority levels, action matrix, controls, and residual risks |
+| [core/09_CORE_PHASED_IMPLEMENTATION_ROADMAP.md](core/09_CORE_PHASED_IMPLEMENTATION_ROADMAP.md) | Dependency-ordered M0–M12 milestones and gates |
+| [core/10_PHASE_2_4_AUDIT_REMEDIATION_PLAN.md](core/10_PHASE_2_4_AUDIT_REMEDIATION_PLAN.md) | Exact H1–H6 fixes, files, tests, and definition of done |
+
+### Design authority set
+
+These documents define the mandatory visual and interaction direction for the entire
+ecosystem. They are design specifications and a standalone review artifact; no production
+UI is changed.
+
+| Document | What it answers |
+|---|---|
+| [design/README.md](design/README.md) | Design status, document index, review screens, and approval gates |
+| [design/00_DESIGN_DIRECTION.md](design/00_DESIGN_DIRECTION.md) | Brand idea, visual principles, main experience, workspace identities, interaction, motion, and voice |
+| [design/01_DESIGN_SYSTEM.md](design/01_DESIGN_SYSTEM.md) | Colour, typography, spacing, radii, elevation, motion, components, and accessibility standards |
+| [design/02_SCREEN_AND_FLOW_SPECS.md](design/02_SCREEN_AND_FLOW_SPECS.md) | Shell, workspace compositions, approval/provider/mission flows, and responsive rules |
+| [design/03_ACCESSIBILITY_AND_RESPONSIVE_REVIEW.md](design/03_ACCESSIBILITY_AND_RESPONSIVE_REVIEW.md) | Automated axe evidence, contrast decisions, keyboard model, and known limitations |
+| [design/preview.html](design/preview.html) | Standalone review artifact with six screens, light/dark, and mobile frame |
+| [PHASE_2_5A_VISUAL_CONSTRUCTION.md](PHASE_2_5A_VISUAL_CONSTRUCTION.md) | Running construction workbench, six-screen prototype, screenshots, and verification evidence |
+
+### AI Connections foundation
+
+These documents define the provider-independent connection, model registry, Secret Vault,
+and routing-preview design. They are architecture and a representative sample-data UI; no
+backend route, migration, provider call, or credential storage is added.
+
+| Document | What it answers |
+|---|---|
+| [ai-connections/README.md](ai-connections/README.md) | Scope, hard gates, existing controls, and non-claims |
+| [ai-connections/00_ARCHITECTURE.md](ai-connections/00_ARCHITECTURE.md) | Connection, discovery, registry, vault, and routing boundaries |
+| [ai-connections/01_IMPLEMENTATION_PLAN.md](ai-connections/01_IMPLEMENTATION_PLAN.md) | Phased build plan, tests, gates, and rollback |
+| [ai-connections/02_SECURITY_DESIGN.md](ai-connections/02_SECURITY_DESIGN.md) | Credential lifecycle, encryption, masking, SSRF, and audit |
+| [ai-connections/03_DATA_MODEL_AND_API.md](ai-connections/03_DATA_MODEL_AND_API.md) | Proposed tables, migrations, endpoints, permissions, and errors |
+| [ai-connections/04_UI_SPEC.md](ai-connections/04_UI_SPEC.md) | Representative workspace, add flow, registry, vault, mobile, and accessibility |
+| [ai-connections/05_PROVIDER_NOTES.md](ai-connections/05_PROVIDER_NOTES.md) | Groq, Google Gemini, OpenAI-compatible, and custom provider facts |
+| [ai-connections/06_REVIEW_CHECKLIST.md](ai-connections/06_REVIEW_CHECKLIST.md) | Owner decisions required before implementation |
+
+### Phase 2.4 integration design
+
+These documents connect the completed chat-first prototype to the existing Stage 4.6
+backend. They are architecture and planning only; they do not implement a live integration.
+
+| Document | What it answers |
+|---|---|
+| [PHASE_2_4_BACKEND_INTEGRATION_ARCHITECTURE.md](PHASE_2_4_BACKEND_INTEGRATION_ARCHITECTURE.md) | What exists, what the prototype needs, and how the new domains fit the existing governance kernel |
+| [PHASE_2_4_API_CONTRACTS.md](PHASE_2_4_API_CONTRACTS.md) | Versioned endpoint contracts, schemas, errors, pagination, idempotency, SSE, and validation |
+| [PHASE_2_4_SECURITY_DESIGN.md](PHASE_2_4_SECURITY_DESIGN.md) | Threat model, auth, CSRF, RBAC, approvals, secrets, model safety, sandbox, audit, and residual risks |
+| [PHASE_2_4_DATA_MODEL_AND_ROLLOUT.md](PHASE_2_4_DATA_MODEL_AND_ROLLOUT.md) | Existing schema, additive migrations, retention, backup, and phases 2.5–2.11 |
+
 ---
 
 ## 6. Current baseline and honest limits
@@ -178,7 +242,76 @@ evidence table.
 
 ---
 
-## 7. Reading order
+## 7. Prototype package: Product Operations
+
+The Product Operations package extends the architecture from product building into
+multi-product operation. It is a design and representative-UI package, not an operating
+system.
+
+- [product-operations/README.md](product-operations/README.md) — package index and non-claims.
+- [product-operations/00_ARCHITECTURE.md](product-operations/00_ARCHITECTURE.md) — three-layer
+  model, lifecycle, and failure philosophy.
+- [product-operations/01_PRODUCT_AND_TEAM_REGISTRY.md](product-operations/01_PRODUCT_AND_TEAM_REGISTRY.md)
+  — product profile, team registry, role catalog, and isolation.
+- [product-operations/02_SCHEDULING_AND_TASK_ORCHESTRATION.md](product-operations/02_SCHEDULING_AND_TASK_ORCHESTRATION.md)
+  — recurring work, dependencies, evidence, and escalation.
+- [product-operations/03_MONITORING_AND_INCIDENT_MANAGEMENT.md](product-operations/03_MONITORING_AND_INCIDENT_MANAGEMENT.md)
+  — real signals, incident lifecycle, recovery, and severity.
+- [product-operations/04_PERMISSIONS_AND_OWNER_AUTHORITY.md](product-operations/04_PERMISSIONS_AND_OWNER_AUTHORITY.md)
+  — product-scoped permissions and owner gates.
+- [product-operations/05_DATA_MODEL_AND_API.md](product-operations/05_DATA_MODEL_AND_API.md)
+  — additive migrations, routes, and audit events.
+- [product-operations/06_INTEGRATION_WITH_CONNECTIONS_AND_MODELS.md](product-operations/06_INTEGRATION_WITH_CONNECTIONS_AND_MODELS.md)
+  — AI Connections and model health.
+- [product-operations/07_UI_SPEC.md](product-operations/07_UI_SPEC.md) — Central Operations,
+  Product Operations, and Team Workspace.
+- [product-operations/08_IMPLEMENTATION_PLAN.md](product-operations/08_IMPLEMENTATION_PLAN.md)
+  — phased plan, gates, and rollback.
+- [product-operations/09_REVIEW_CHECKLIST.md](product-operations/09_REVIEW_CHECKLIST.md)
+  — owner decisions required before implementation.
+
+The representative UI is at `/forge-app.html#operations`. It uses sample products, teams,
+tasks, schedules, incidents, and reports. It makes no monitoring, deployment, provider, or
+credential request.
+
+## 8. Architecture package: Continuous Operations
+
+The Continuous Operations package defines the next phase: Interactive, Background, and
+Self-Improvement modes; durable execution; continuous product operations; evidence-based
+growth; self-improvement with independent review; owner governance; and the actual runtime
+required for persistent execution.
+
+- [continuous-operations/README.md](continuous-operations/README.md) — scope, current
+  evidence, non-claims, and migration registry.
+- [continuous-operations/00_ARCHITECTURE.md](continuous-operations/00_ARCHITECTURE.md) —
+  invariants, layers, topology, current-vs-target.
+- [continuous-operations/01_OPERATING_MODES.md](continuous-operations/01_OPERATING_MODES.md)
+  — Interactive, Background, and Self-Improvement contracts.
+- [continuous-operations/02_FAST_EXECUTION_INFRASTRUCTURE.md](continuous-operations/02_FAST_EXECUTION_INFRASTRUCTURE.md)
+  — durable queue, workers, priority, routing, caching, checkpoints, logs, scaling.
+- [continuous-operations/03_CONTINUOUS_PRODUCT_OPERATIONS.md](continuous-operations/03_CONTINUOUS_PRODUCT_OPERATIONS.md)
+  — product memory, objectives, cadence, support, deployment, publishing.
+- [continuous-operations/04_SELF_IMPROVEMENT_ENGINE.md](continuous-operations/04_SELF_IMPROVEMENT_ENGINE.md)
+  — detect, evidence, propose, isolate, compare, review, apply, roll back.
+- [continuous-operations/05_BUSINESS_GROWTH_OPERATIONS.md](continuous-operations/05_BUSINESS_GROWTH_OPERATIONS.md)
+  — SEO, performance, content, social, competitors, feedback, analytics.
+- [continuous-operations/06_OWNER_GOVERNANCE_AND_SECURITY.md](continuous-operations/06_OWNER_GOVERNANCE_AND_SECURITY.md)
+  — default deny, action matrix, approvals, audit, pause, rollback.
+- [continuous-operations/07_DATA_MODEL_AND_API.md](continuous-operations/07_DATA_MODEL_AND_API.md)
+  — corrected migration registry, tables, routes, events, errors.
+- [continuous-operations/08_DEPENDENCY_MAP_AND_PHASED_PLAN.md](continuous-operations/08_DEPENDENCY_MAP_AND_PHASED_PLAN.md)
+  — CO-0 to CO-7, dependencies, gates, rollback.
+- [continuous-operations/09_INFRASTRUCTURE_AND_RUNTIME.md](continuous-operations/09_INFRASTRUCTURE_AND_RUNTIME.md)
+  — the actual runtime required for persistent execution.
+- [continuous-operations/10_TEST_STRATEGY_AND_ACCEPTANCE.md](continuous-operations/10_TEST_STRATEGY_AND_ACCEPTANCE.md)
+  — unit, contract, integration, fault, security, load, and acceptance tests.
+- [continuous-operations/11_LIMITATIONS_AND_REVIEW_CHECKLIST.md](continuous-operations/11_LIMITATIONS_AND_REVIEW_CHECKLIST.md)
+  — honest limits, open decisions, owner review checklist.
+
+This package is design only. It does not add a worker loop, migration, route, connector,
+publishing path, or self-improvement runtime.
+
+## 9. Reading order
 
 1. [MASTER_ARCHITECTURE.md](MASTER_ARCHITECTURE.md) — target shape and boundaries.
 2. [EXISTING_STAGE46_GAP_ANALYSIS.md](EXISTING_STAGE46_GAP_ANALYSIS.md) — what already
@@ -189,11 +322,13 @@ evidence table.
 4. [SECURITY_AND_GOVERNANCE_MODEL.md](SECURITY_AND_GOVERNANCE_MODEL.md) — non-negotiable
    controls.
 5. [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md) — dependency-aware execution.
-6. The remaining component documents for implementation detail.
+6. [design/README.md](design/README.md) — mandatory UI/UX direction, system, screens, and
+   review evidence.
+7. The remaining component documents for implementation detail.
 
 ---
 
-## 8. Scope boundary
+## 10. Scope boundary
 
 This specification does **not** authorise:
 
@@ -202,6 +337,7 @@ This specification does **not** authorise:
 - deploying or merging anything;
 - adding paid API dependencies;
 - downloading model weights;
+- building department UI before the design direction is approved;
 - claiming benchmark or security results that were not executed.
 
 The next engineering action is Phase 0: baseline verification and gap closure, followed by

@@ -10,6 +10,7 @@ import { AIWorkforceView } from '../../src/components/AIWorkforceView.tsx';
 import { ApprovalInboxView } from '../../src/components/ApprovalInboxView.tsx';
 import { AuditCenterView } from '../../src/components/AuditCenterView.tsx';
 import { AuthScreen } from '../../src/components/AuthScreen.tsx';
+import { ConversationsView } from '../../src/components/ConversationsView.tsx';
 import { ModelsRuntimesView } from '../../src/components/ModelsRuntimesView.tsx';
 import { OverviewView } from '../../src/components/OverviewView.tsx';
 import { PolicyInspectorView } from '../../src/components/PolicyInspectorView.tsx';
@@ -172,7 +173,7 @@ describe('Stage 3 — Frontend UI Rendering & Secret Non-Exposure Guard', () => 
     assert.match(loginHtml, /Account Recovery/);
   });
 
-  it('renders Overview, Approval Inbox, Task Center, Models, Policy, Audit, and Security Settings without exposing secret values', () => {
+  it('renders Overview, Approval Inbox, Conversations, Task Center, Models, Policy, Audit, and Security Settings without exposing secret values', () => {
     const overview = sampleOverview();
     const task: OrchestratedTask = {
       id: 'task_123456',
@@ -296,6 +297,12 @@ describe('Stage 3 — Frontend UI Rendering & Secret Non-Exposure Guard', () => 
     assert.match(approvalHtml, /Owner Decision Reason \(Required\)/);
     assert.match(approvalHtml, /Approve Request/);
     assert.match(approvalHtml, /Reject Request/);
+
+    const conversationsHtml = renderToStaticMarkup(
+      React.createElement(ConversationsView),
+    );
+    assert.match(conversationsHtml, /Owner-governed conversations/);
+    assert.match(conversationsHtml, /New conversation/);
 
     const taskHtml = renderToStaticMarkup(
       React.createElement(TaskCenterView, {

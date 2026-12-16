@@ -149,7 +149,8 @@ export function AgentsManagementView({
       };
 
       if (editingId) {
-        const res = await controlPlaneApi.updateAgent(editingId, payload);
+        const current = agents.find((agent) => agent.id === editingId);
+        const res = await controlPlaneApi.updateAgent(editingId, payload, current?.version);
         setNotice(`Updated agent "${res.agent.name}" (${res.agent.permitted_autonomy_level}).`);
       } else {
         const res = await controlPlaneApi.createAgent(payload);
@@ -174,6 +175,7 @@ export function AgentsManagementView({
         agent.id,
         status,
         status === 'active',
+        agent.version,
       );
       setNotice(`Agent "${res.agent.name}" is now ${res.agent.status}.`);
       await loadAgents();

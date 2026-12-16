@@ -1,0 +1,232 @@
+:root {
+  color-scheme: light;
+  --tj-canvas: #f7f7f3;
+  --tj-surface: #ffffff;
+  --tj-surface-raised: #fcfcfa;
+  --tj-surface-muted: #f1f2ee;
+  --tj-text: #17191e;
+  --tj-text-secondary: #5d6370;
+  --tj-text-tertiary: #646b78;
+  --tj-border: #e5e6e0;
+  --tj-border-strong: #d2d5cc;
+  --tj-accent: #4f46e5;
+  --tj-accent-solid: #4f46e5;
+  --tj-accent-hover: #4338ca;
+  --tj-accent-strong: #3730a3;
+  --tj-accent-soft: #eef0ff;
+  --tj-accent-border: #c7c9ff;
+  --tj-success: #137a5b;
+  --tj-success-soft: #e8f6f0;
+  --tj-success-border: #b8e3d3;
+  --tj-warning: #8a5200;
+  --tj-warning-soft: #fff6e5;
+  --tj-warning-border: #f0d29a;
+  --tj-danger: #b42318;
+  --tj-danger-soft: #fff0ee;
+  --tj-danger-soft-strong: #ffe1dc;
+  --tj-danger-border: #f2b8b1;
+  --tj-focus: #4f46e5;
+  --tj-shadow: 0 16px 48px rgba(20, 24, 36, 0.12);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --tj-canvas: #0b0d12;
+  --tj-surface: #11141b;
+  --tj-surface-raised: #171b24;
+  --tj-surface-muted: #0f1218;
+  --tj-text: #f3f4f6;
+  --tj-text-secondary: #a8aeba;
+  --tj-text-tertiary: #8b93a3;
+  --tj-border: #242a35;
+  --tj-border-strong: #343c4a;
+  --tj-accent: #8b93ff;
+  --tj-accent-solid: #4f46e5;
+  --tj-accent-hover: #4338ca;
+  --tj-accent-strong: #c7cbff;
+  --tj-accent-soft: #1b1f3a;
+  --tj-accent-border: #333a70;
+  --tj-success: #4cc79b;
+  --tj-success-soft: #102a24;
+  --tj-success-border: #1e5142;
+  --tj-warning: #f0b45a;
+  --tj-warning-soft: #2c2113;
+  --tj-warning-border: #5a421e;
+  --tj-danger: #ff8a80;
+  --tj-danger-soft: #2d1718;
+  --tj-danger-soft-strong: #3b1d1f;
+  --tj-danger-border: #64302f;
+  --tj-focus: #a5b4fc;
+  --tj-shadow: 0 20px 60px rgba(0, 0, 0, 0.34);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--tj-canvas);
+  color: var(--tj-text);
+  font-family: var(--font-sans, "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.tj-focus:focus-visible {
+  outline: 2px solid var(--tj-focus);
+  outline-offset: 2px;
+}
+
+.tj-main:focus-visible {
+  outline: 2px solid var(--tj-focus);
+  outline-offset: -2px;
+}
+
+.tj-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--tj-border-strong) transparent;
+}
+
+.tj-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.tj-scroll::-webkit-scrollbar-thumb {
+  background: var(--tj-border-strong);
+  border-radius: 999px;
+}
+
+.tj-skeleton {
+  animation: tj-skeleton 1.5s ease-in-out infinite;
+}
+
+@keyframes tj-skeleton {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes tj-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tj-enter {
+  animation: tj-fade-in 160ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.tj-drawer {
+  animation: tj-drawer-in 200ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@keyframes tj-drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.tj-message {
+  animation: tj-fade-in 140ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+[data-density='compact'] .tj-conversation-row {
+  min-height: 44px;
+}
+
+[data-density='compact'] .tj-conversation-row > button {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+[data-reduced-motion='true'] *,
+[data-reduced-motion='true'] *::before,
+[data-reduced-motion='true'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+[data-reduced-motion='true'] .tj-drawer,
+[data-reduced-motion='true'] .tj-message,
+[data-reduced-motion='true'] .tj-enter,
+[data-reduced-motion='true'] .tj-skeleton {
+  animation: none !important;
+}
+
+.tj-skip {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.tj-skip:focus {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  width: auto;
+  height: auto;
+  padding: 12px 16px;
+  margin: 0;
+  overflow: visible;
+  clip: auto;
+  clip-path: none;
+  white-space: normal;
+}
+
+@media (max-width: 767px) {
+  button,
+  [role='button'],
+  input,
+  select,
+  textarea {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  a[role='menuitem'] {
+    min-height: 44px;
+  }
+}

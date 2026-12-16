@@ -63,6 +63,8 @@ function task(): DelegationTaskRecord {
     retry_count: 0,
     max_retries: 0,
     timeout_ms: 30_000,
+    priority: 50,
+    deadline_at: null,
     idempotency_key: 'audit-engineering-task',
     dependencies: [],
     child_task_ids: [],

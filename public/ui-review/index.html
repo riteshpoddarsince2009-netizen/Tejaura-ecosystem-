@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TEJAURA — Phase 1 UI Review</title>
+  <style>
+    :root { --paper: #f6f2e9; --surface: #fffdf8; --ink: #23211e; --ink-2: #5f5a51; --ink-3: #8a8378; --line: #ddd5c6; --ember: #b44a27; --ember-soft: #f7e8df; --verdigris: #2f6d5b; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    a { color: inherit; }
+    .shell { max-width: 1500px; margin: 0 auto; padding: 0 28px 64px; }
+    header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; padding: 48px 0 28px; border-bottom: 1px solid var(--line); }
+    .kicker { margin: 0 0 8px; color: var(--ember); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; font-weight: 700; }
+    h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(44px, 6vw, 84px); font-weight: 400; line-height: .92; letter-spacing: -.045em; }
+    header p { max-width: 560px; margin: 14px 0 0; color: var(--ink-2); font-size: 14px; line-height: 1.65; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 5px; padding: 9px 12px; font-size: 12px; text-decoration: none; }
+    .btn.primary { background: var(--ember); border-color: var(--ember); color: #fffaf2; }
+    .note { display: flex; gap: 10px; align-items: flex-start; margin: 18px 0 0; padding: 12px 14px; border: 1px solid var(--line); background: var(--surface); border-radius: 6px; color: var(--ink-2); font-size: 12px; line-height: 1.55; }
+    .note strong { color: var(--ink); }
+    .grid { display: grid; gap: 26px; margin-top: 34px; }
+    .review { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; padding: 22px; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; }
+    .review h2 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 34px; font-weight: 400; letter-spacing: -.03em; }
+    .review .route { margin: 7px 0 0; color: var(--ink-3); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+    .review p.desc { margin: 12px 0 0; max-width: 720px; color: var(--ink-2); font-size: 13px; line-height: 1.6; }
+    .shots { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; margin-top: 16px; align-items: start; }
+    .shot { display: block; border: 1px solid var(--line); background: var(--paper); border-radius: 6px; overflow: hidden; }
+    .shot img { display: block; width: 100%; height: auto; }
+    .shot span { display: block; padding: 7px 9px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+    .side { display: flex; flex-direction: column; gap: 10px; }
+    .side .btn { justify-content: center; }
+    .side small { color: var(--ink-3); font-size: 10px; line-height: 1.5; }
+    footer { margin-top: 38px; padding-top: 18px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px; color: var(--ink-3); font-size: 11px; }
+    @media (max-width: 900px) {
+      .shell { padding: 0 16px 48px; }
+      header { display: block; padding-top: 30px; }
+      .actions { margin-top: 18px; }
+      .review { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+      .shots { grid-template-columns: minmax(0, 1fr) 160px; }
+      footer { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <p class="kicker">TEJAURA · UI restructuring phase 1</p>
+        <h1>Owner review gallery</h1>
+        <p>Five calm areas built around the owner's workflow: Chats, Projects, Schedules &amp; Operations, Modules &amp; Agents, and Settings &amp; Connections. Chats and Projects are the primary surfaces.</p>
+      </div>
+      <div class="actions">
+        <a class="btn primary" href="../forge-app.html#chats">Open live prototype</a>
+        <a class="btn" href="../forge-app.html#projects">Open Projects</a>
+      </div>
+    </header>
+
+    <div class="note"><span>◆</span><div><strong>Prototype boundary.</strong> Every project, schedule, module, agent, connection, and metric is sample data. Project creation, edits, installs, approvals, and runs are local-only. No backend, model, agent, credential, or deployment is connected.</div></div>
+
+    <main class="grid">
+      <section class="review">
+        <div>
+          <h2>Chats</h2>
+          <p class="route">#chats</p>
+          <p class="desc">The default owner workspace. A conversation becomes a scoped plan with capability readiness and a route into the live canvas or project workspace.</p>
+          <div class="shots">
+            <a class="shot" href="chats-desktop.png"><img src="chats-desktop.png" alt="Chats desktop screenshot" /><span>Desktop · 1440</span></a>
+            <a class="shot" href="chats-mobile.png"><img src="chats-mobile.png" alt="Chats mobile screenshot" /><span>Mobile · 390</span></a>
+          </div>
+        </div>
+        <div class="side"><a class="btn primary" href="../forge-app.html#chats">Open Chats</a><small>Thread list becomes a horizontal strip on mobile. The composer stays fixed and visible.</small></div>
+      </section>
+
+      <section class="review">
+        <div>
+          <h2>Projects</h2>
+          <p class="route">#projects</p>
+          <p class="desc">A portfolio index, not a dashboard. Search, filter, create a local draft, and open one project workspace at a time.</p>
+          <div class="shots">
+            <a class="shot" href="projects-desktop.png"><img src="projects-desktop.png" alt="Projects desktop screenshot" /><span>Desktop · 1440</span></a>
+            <a class="shot" href="projects-mobile.png"><img src="projects-mobile.png" alt="Projects mobile screenshot" /><span>Mobile · 390</span></a>
+          </div>
+        </div>
+        <div class="side"><a class="btn primary" href="../forge-app.html#projects">Open Projects</a><small>Creation is a local draft flow. No repository, domain, or deployment is created.</small></div>
+      </section>
+
+      <section class="review">
+        <div>
+          <h2>Project workspace</h2>
+          <p class="route">#project</p>
+          <p class="desc">AI ATLAS opens with the live website preview as the central visual element. Work, team, operations, growth, releases, and settings are organized into progressive tabs.</p>
+          <div class="shots">
+            <a class="shot" href="project-desktop.png"><img src="project-desktop.png" alt="Project workspace desktop screenshot" /><span>Desktop · 1440</span></a>
+            <a class="shot" href="project-mobile.png"><img src="project-mobile.png" alt="Project workspace mobile screenshot" /><span>Mobile · 390</span></a>
+          </div>
+        </div>
+        <div class="side"><a class="btn primary" href="../forge-app.html#project">Open AI ATLAS</a><small>The Work tab includes a project-scoped local chat. The Build tab opens Design Studio.</small></div>
+      </section>
+
+      <section class="review">
+        <div>
+          <h2>Design Studio</h2>
+          <p class="route">#studio</p>
+          <p class="desc">A project-scoped visual construction workspace. The preview is a real rendered implementation; natural-language edits and inspector controls change it immediately. Implementation progress and a return path to the project are always visible.</p>
+          <div class="shots">
+            <a class="shot" href="studio-desktop.png"><img src="studio-desktop.png" alt="Design Studio desktop screenshot" /><span>Desktop · 1440</span></a>
+            <a class="shot" href="studio-mobile.png"><img src="studio-mobile.png" alt="Design Studio mobile screenshot" /><span>Mobile · 390</span></a>
+          </div>
+        </div>
+        <div class="side"><a class="btn primary" href="../forge-app.html#studio">Open Design Studio</a><small>Prototype only. No AI generation service is connected. Try “make the navigation simpler”.</small></div>
+      </section>
+
+      <section class="review">
+        <div>
+          <h2>Schedules &amp; Operations</h2>
+          <p class="route">#scheduling</p>
+          <p class="desc">One central schedule for recurring work, publishing, maintenance, SEO, email, support, product updates, and growth. Category and project filters keep the list honest and manageable.</p>
+          <div class="shots">
+            <a class="shot" href="scheduling-desktop.png"><img src="scheduling-desktop.png" alt="Schedules and Operations desktop screenshot" /><span>Desktop · 1440</span></a>
+            <a class="shot" href="scheduling-mobile.png"><img src="scheduling-mobile.png" alt="Schedules and Operations mobile screenshot" /><span>Mobile · 390</span></a>
+          </div>
+        </div>
+        <div class="side"><a class="btn primary" href="../forge-app.html#scheduling">Open Schedules</a><small>Runs, errors, approvals, and history are sample data. Draft schedules are local.</small></div>
+      </section>
+
+      <section class="review">
+        <div>
+          <h2>Modules &amp; Agents</h2>
+          <p class="route">#modules</p>
+          <p class="desc">Discover capabilities, inspect compatibility and permissions, download, install, test, enable, disable, update, and uninstall in a local inventory. Switch to Installed agents to review authority and current assignments.</p>
+          <div class="shots">
+            <a class="shot" href="modules-desktop.png"><img src="modules-desktop.png" alt="Modules and Agents desktop screenshot" /><span>Desktop · 1440</span></a>
+            <a class="shot" href="modules-mobile.png"><img src="modules-mobile.png" alt="Modules and Agents mobile screenshot" /><span>Mobile · 390</span></a>
+          </div>
+        </div>
+        <div class="side"><a class="btn primary" href="../forge-app.html#modules">Open Modules</a><small>No package is downloaded or executed. Installed is not operational until tested, scoped, and run.</small></div>
+      </section>
+
+      <section class="review">
+        <div>
+          <h2>Settings &amp; Connections</h2>
+          <p class="route">#settings</p>
+          <p class="desc">Appearance, owner authority, security boundaries, provider connections, model registry, Secret Vault, and routing previews. Connections remain a separate deep workspace when the owner needs it.</p>
+          <div class="shots">
+            <a class="shot" href="settings-desktop.png"><img src="settings-desktop.png" alt="Settings and Connections desktop screenshot" /><span>Desktop · 1440</span></a>
+            <a class="shot" href="settings-mobile.png"><img src="settings-mobile.png" alt="Settings and Connections mobile screenshot" /><span>Mobile · 390</span></a>
+          </div>
+        </div>
+        <div class="side"><a class="btn primary" href="../forge-app.html#settings">Open Settings</a><small>No credential is stored, revealed, or sent. All connection rows are sample data.</small></div>
+      </section>
+    </main>
+
+    <footer><span>TEJAURA · Phase 1 UI prototype · sample data only</span><span>Stop point: owner visual review</span></footer>
+  </div>
+</body>
+</html>

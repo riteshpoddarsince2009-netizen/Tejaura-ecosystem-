@@ -61,6 +61,8 @@ function engineeringTask(): DelegationTaskRecord {
     retry_count: 0,
     max_retries: 1,
     timeout_ms: 30_000,
+    priority: 50,
+    deadline_at: null,
     idempotency_key: null,
     dependencies: [],
     child_task_ids: [],

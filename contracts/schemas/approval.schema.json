@@ -73,9 +73,32 @@
     },
     "reason": {
       "type": "string",
-      "description": "Plain-language rationale explaining why approval is needed or why it was approved/rejected.",
+      "description": "Plain-language rationale explaining why approval is needed. Preserved verbatim after a decision.",
       "minLength": 1,
       "maxLength": 2000
+    },
+    "decision_reason": {
+      "type": ["string", "null"],
+      "description": "Owner-supplied rationale for the decision. Kept separate from the original request reason.",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "subject_type": {
+      "type": "string",
+      "description": "Typed subject discriminator for the approval.",
+      "enum": ["task", "project", "delegation_task", "worker", "conversation"]
+    },
+    "subject_id": {
+      "type": "string",
+      "description": "Identifier of the typed approval subject.",
+      "minLength": 2,
+      "maxLength": 128,
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._:-]{1,127}$"
+    },
+    "version": {
+      "type": "integer",
+      "description": "Monotonic version used for optimistic concurrency.",
+      "minimum": 1
     },
     "scope": {
       "type": "object",

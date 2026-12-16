@@ -460,6 +460,7 @@ export class ManagementService {
           last_error: null,
           created_at: nowIso,
           updated_at: nowIso,
+          version: 1,
         });
         dbModelMap.set(seeded.model_id, seeded);
       }
@@ -516,6 +517,7 @@ export class ManagementService {
           last_error: null,
           created_at: nowIso,
           updated_at: nowIso,
+          version: 1,
         });
         dbWorkerMap.set(seeded.worker_id, seeded);
       }
@@ -823,6 +825,7 @@ export class ManagementService {
       created_at: existing?.created_at ?? nowIso,
       updated_at: nowIso,
       schema_version: '1.0.0',
+      version: existing?.version ?? 1,
     };
 
     const contractCheck = validateAgent(toContractAgent(candidate));
@@ -1201,6 +1204,7 @@ export class ManagementService {
       last_error: existing?.last_error ?? null,
       created_at: existing?.created_at ?? nowIso,
       updated_at: nowIso,
+      version: existing?.version ?? 1,
     };
 
     const regRes = this.registry.registerModel(this.toLocalModelEntry(candidate), {
@@ -1659,6 +1663,7 @@ export class ManagementService {
       last_error: existing?.last_error ?? null,
       created_at: existing?.created_at ?? nowIso,
       updated_at: nowIso,
+      version: existing?.version ?? 1,
     };
 
     const saved = this.store.saveManagedWorker(record);
@@ -2073,6 +2078,7 @@ export class ManagementService {
       created_by: existing?.created_by ?? ctx.actor.id,
       created_at: existing?.created_at ?? nowIso,
       updated_at: nowIso,
+      version: existing?.version ?? 1,
     };
 
     if (
@@ -2308,6 +2314,8 @@ export class ManagementService {
     decision: 'approved' | 'rejected';
     reviewer: TrustedReviewerContext;
     reason: string;
+    decision_reason?: string;
+    expected_version?: number;
     correlation_id: string;
   }): ManagementOutcome<{
     approval: ApprovalRecord;
@@ -2319,6 +2327,8 @@ export class ManagementService {
       decision: params.decision,
       reviewer: params.reviewer,
       reason: params.reason,
+      decision_reason: params.decision_reason,
+      expected_version: params.expected_version,
       correlation_id: params.correlation_id,
     });
     if (!res.ok) {

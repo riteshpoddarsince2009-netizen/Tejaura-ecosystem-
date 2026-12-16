@@ -155,6 +155,11 @@ function jsonBlock(value: unknown): string {
   return JSON.stringify(value, null, 2);
 }
 
+function toQueuePriority(value: unknown): number {
+  const numeric = typeof value === 'number' && Number.isFinite(value) ? value : 0;
+  return Math.max(0, Math.min(100, Math.round(50 + numeric / 2)));
+}
+
 const AGENT_APPROVAL_ACTIONS: Readonly<Record<string, readonly string[]>> = {
   content_social: ['publish:public'],
 };
@@ -470,6 +475,8 @@ export class DelegationEngine {
       retry_count: 0,
       max_retries: ceo.max_retries,
       timeout_ms: ceo.timeout_ms,
+      priority: toQueuePriority(input.priority),
+      deadline_at: input.deadline_at ?? null,
       idempotency_key: input.idempotency_key ?? null,
       dependencies: [],
       child_task_ids: [],
@@ -527,27 +534,35 @@ export class DelegationEngine {
   }
 
   async processQueue(limit = 10): Promise<DelegationExecutionSummary> {
+    const requested = Math.max(1, Math.min(50, limit));
     const processedTasks: DelegationTaskRecord[] = [];
-    let completed = 0;
-    let failed = 0;
-    let waiting = 0;
 
-    for (let i = 0; i < Math.max(1, Math.min(50, limit)); i += 1) {
-      if (this.store.countActiveTasks() >= this.maxConcurrentTasks) {
-        break;
+    while (processedTasks.length < requested) {
+      const batch: DelegationTaskRecord[] = [];
+      while (
+        batch.length < requested - processedTasks.length &&
+        this.store.countActiveTasks() < this.maxConcurrentTasks
+      ) {
+        const task = this.store.claimNextQueuedTask(this.clock().toISOString());
+        if (!task) break;
+        batch.push(task);
       }
-      const task = this.store.claimNextQueuedTask(this.clock().toISOString());
-      if (!task) {
-        break;
-      }
-      const result = await this.executeTask(task);
-      if (result) {
-        processedTasks.push(result);
-        if (result.status === 'COMPLETED') completed += 1;
-        if (result.status === 'FAILED') failed += 1;
-        if (result.status === 'WAITING_FOR_APPROVAL') waiting += 1;
-      }
+      if (batch.length === 0) break;
+      const processed = await Promise.all(
+        batch.map((task) => this.executeTask(task)),
+      );
+      const completedBatch = processed.filter(
+        (task): task is DelegationTaskRecord => task !== null,
+      );
+      processedTasks.push(...completedBatch);
+      if (completedBatch.length === 0) break;
     }
+
+    const completed = processedTasks.filter((task) => task.status === 'COMPLETED').length;
+    const failed = processedTasks.filter((task) => task.status === 'FAILED').length;
+    const waiting = processedTasks.filter(
+      (task) => task.status === 'WAITING_FOR_APPROVAL',
+    ).length;
 
     return {
       processed: processedTasks.length,
@@ -556,14 +571,6 @@ export class DelegationEngine {
       waiting_for_approval: waiting,
       tasks: processedTasks,
     };
-  }
-
-  async runTaskById(taskId: string): Promise<DelegationTaskRecord | null> {
-    const claimed = this.store.claimTask(taskId, this.clock().toISOString());
-    if (!claimed) {
-      return null;
-    }
-    return this.executeTask(claimed);
   }
 
   private async executeTask(task: DelegationTaskRecord): Promise<DelegationTaskRecord | null> {
@@ -865,6 +872,73 @@ export class DelegationEngine {
       wantsWeb || /seo|search|keyword|organic|traffic/.test(lower);
 
     const constraints = asStringArray(input.constraints);
+    const missionDelegations = Array.isArray(projectContext.mission_delegations)
+      ? projectContext.mission_delegations
+      : null;
+    if (missionDelegations && missionDelegations.length > 0) {
+      const delegations: DelegationRequest[] = [];
+      for (const raw of missionDelegations) {
+        if (!isPlainObject(raw)) {
+          return {
+            status: 'failed',
+            summary: 'Mission plan contained an invalid delegation envelope.',
+            deliverables: [],
+            model_assisted: false,
+            metadata: {
+              error_code: 'INVALID_MISSION_DELEGATION',
+              retryable: false,
+            },
+          };
+        }
+        const request = raw as unknown as DelegationRequest;
+        if (
+          typeof request.key !== 'string' ||
+          typeof request.target_agent_id !== 'string' ||
+          typeof request.action !== 'string' ||
+          !isPlainObject(request.input)
+        ) {
+          return {
+            status: 'failed',
+            summary: 'Mission plan delegation is missing key, target agent, action, or input.',
+            deliverables: [],
+            model_assisted: false,
+            metadata: {
+              error_code: 'INVALID_MISSION_DELEGATION',
+              retryable: false,
+            },
+          };
+        }
+        delegations.push({
+          key: request.key,
+          target_agent_id: request.target_agent_id,
+          title: asString(request.title, request.key),
+          description: asString(request.description, request.title ?? request.key),
+          action: request.action,
+          input: request.input,
+          depends_on_keys: asStringArray(request.depends_on_keys),
+        });
+      }
+      return {
+        status: 'completed',
+        summary: `CEO accepted the owner-reviewed mission plan with ${delegations.length} bounded department task(s).`,
+        deliverables: [
+          {
+            name: 'Mission execution plan',
+            kind: 'plan',
+            content: jsonBlock({
+              objective,
+              constraints,
+              delegation_keys: delegations.map((item) => item.key),
+              planning_mode: 'mission_compiler',
+            }),
+          },
+        ],
+        delegations,
+        model_assisted: false,
+        metadata: { planning_mode: 'mission_compiler', department: definition.department },
+      };
+    }
+
     const delegations: DelegationRequest[] = [];
     const baseInput = {
       project_id: task.project_id,
@@ -1552,6 +1626,80 @@ export class DelegationEngine {
         recommendation: 'Remove the unauthorized publish action and require owner approval.',
       });
     }
+    if (content && !contentDeliverable) {
+      findings.push({
+        severity: 'medium',
+        code: 'CONTENT_DELIVERABLE_MISSING',
+        message: 'Content task completed without a reviewable deliverable.',
+        recommendation: 'Require a draft package before accepting content quality.',
+      });
+    }
+
+    const research = upstream.find((item) => item.agent_id === 'research');
+    const researchOutput = isPlainObject(research?.output) ? research.output : {};
+    const researchDeliverable = Array.isArray(researchOutput.deliverables)
+      ? researchOutput.deliverables.find((item) => isPlainObject(item))
+      : null;
+    let researchBrief: Record<string, unknown> | null = null;
+    if (
+      isPlainObject(researchDeliverable) &&
+      typeof researchDeliverable.content === 'string'
+    ) {
+      try {
+        const parsed = JSON.parse(researchDeliverable.content);
+        researchBrief = isPlainObject(parsed) ? parsed : null;
+      } catch {
+        researchBrief = null;
+      }
+    }
+    if (research) {
+      if (researchBrief?.external_collection_executed === true) {
+        findings.push({
+          severity: 'high',
+          code: 'UNAUTHORIZED_RESEARCH_COLLECTION',
+          message:
+            'Research output claims external collection was executed without an approved collection task.',
+          recommendation: 'Remove the claim or route collection through an owner-approved task.',
+        });
+      }
+      const sourceCount =
+        typeof researchBrief?.source_count === 'number' ? researchBrief.source_count : 0;
+      if (sourceCount === 0) {
+        findings.push({
+          severity: 'medium',
+          code: 'RESEARCH_EVIDENCE_GAP',
+          message:
+            'Research output has no supplied sources, so accuracy cannot be independently confirmed.',
+          recommendation: 'Provide source evidence or approve a bounded collection task.',
+        });
+      }
+    }
+
+    const design = upstream.find((item) => item.agent_id === 'design');
+    const designOutput = isPlainObject(design?.output) ? design.output : {};
+    const designDeliverable = Array.isArray(designOutput.deliverables)
+      ? designOutput.deliverables.find((item) => isPlainObject(item))
+      : null;
+    if (design) {
+      if (!designDeliverable) {
+        findings.push({
+          severity: 'medium',
+          code: 'DESIGN_SPECIFICATION_MISSING',
+          message: 'Design task completed without an implementation-ready specification.',
+          recommendation: 'Require a design specification before engineering handoff.',
+        });
+      } else if (
+        typeof designDeliverable.content === 'string' &&
+        !/accessib/i.test(designDeliverable.content)
+      ) {
+        findings.push({
+          severity: 'medium',
+          code: 'DESIGN_ACCESSIBILITY_GAP',
+          message: 'Design specification does not mention accessibility requirements.',
+          recommendation: 'Add accessibility requirements before engineering starts.',
+        });
+      }
+    }
     const securityFailed = securityOutput.verdict === 'fail';
     const publishClaim = contentPackage?.external_publish_executed === true;
     for (const criterion of requestedCriteria) {
@@ -2170,6 +2318,14 @@ export class DelegationEngine {
         retry_count: 0,
         max_retries: item.target.max_retries,
         timeout_ms: item.target.timeout_ms,
+        priority:
+          typeof item.request.input.priority === 'number'
+            ? toQueuePriority(item.request.input.priority)
+            : parent.priority,
+        deadline_at:
+          typeof item.request.input.deadline_at === 'string'
+            ? item.request.input.deadline_at
+            : parent.deadline_at,
         idempotency_key: `${parent.task_id}:${item.key}`,
         dependencies: item.dependencies.map((depKey) => idByKey.get(depKey)!),
         child_task_ids: [],
@@ -2526,6 +2682,8 @@ export class DelegationEngine {
       retry_count: 0,
       max_retries: ceo.max_retries,
       timeout_ms: ceo.timeout_ms,
+      priority: latestParent.priority,
+      deadline_at: latestParent.deadline_at,
       idempotency_key: `${latestParent.task_id}:consolidate`,
       dependencies: workChildren.map((child) => child.task_id),
       child_task_ids: [],
@@ -2557,6 +2715,8 @@ export class DelegationEngine {
     decision: 'approved' | 'rejected';
     reviewer: import('../core/approvals/index.ts').TrustedReviewerContext;
     reason: string;
+    decision_reason?: string;
+    expected_version?: number;
     correlation_id: string;
   }):
     | { ok: true; approval: ApprovalRecord; task: DelegationTaskRecord }
@@ -2566,6 +2726,8 @@ export class DelegationEngine {
       decision: input.decision,
       reviewer: input.reviewer,
       reason: input.reason,
+      decision_reason: input.decision_reason,
+      expected_version: input.expected_version,
       correlation_id: input.correlation_id,
     });
     if (!decision.ok) {

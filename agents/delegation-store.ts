@@ -40,6 +40,8 @@ interface RawTaskRow {
   retry_count: number;
   max_retries: number;
   timeout_ms: number;
+  priority: number;
+  deadline_at: string | null;
   idempotency_key: string | null;
   dependencies_json: string;
   child_task_ids_json: string;
@@ -146,6 +148,8 @@ function rowToTask(row: RawTaskRow): DelegationTaskRecord {
     retry_count: row.retry_count,
     max_retries: row.max_retries,
     timeout_ms: row.timeout_ms,
+    priority: row.priority,
+    deadline_at: row.deadline_at,
     idempotency_key: row.idempotency_key,
     dependencies: parseJson(row.dependencies_json, []),
     child_task_ids: parseJson(row.child_task_ids_json, []),
@@ -338,10 +342,10 @@ export class SqliteDelegationStore implements DelegationStore {
             (task_id, project_id, parent_task_id, root_task_id, agent_id, department, status,
              action, resource_id, environment, title, description, input_json, output_json,
              error_json, risk_level, approval_id, approval_required, depth, max_depth,
-             retry_count, max_retries, timeout_ms, idempotency_key, dependencies_json,
-             child_task_ids_json, correlation_id, cancellation_requested, started_at,
-             finished_at, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             retry_count, max_retries, timeout_ms, priority, deadline_at, idempotency_key,
+             dependencies_json, child_task_ids_json, correlation_id, cancellation_requested,
+             started_at, finished_at, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           t.task_id,
@@ -367,6 +371,8 @@ export class SqliteDelegationStore implements DelegationStore {
           t.retry_count,
           t.max_retries,
           t.timeout_ms,
+          t.priority,
+          t.deadline_at,
           t.idempotency_key,
           JSON.stringify(t.dependencies),
           JSON.stringify(t.child_task_ids),
@@ -454,7 +460,8 @@ export class SqliteDelegationStore implements DelegationStore {
       .prepare(
         `SELECT * FROM delegation_tasks
          WHERE status = 'QUEUED' AND cancellation_requested = 0
-         ORDER BY created_at ASC LIMIT 1`,
+         ORDER BY priority DESC, deadline_at IS NULL ASC, deadline_at ASC, created_at ASC
+         LIMIT 1`,
       )
       .get() as unknown as RawTaskRow | undefined;
     if (!row) {

@@ -105,5 +105,7 @@ export interface DecideApprovalForTaskInput {
   decision: 'approved' | 'rejected';
   reviewer: TrustedReviewerContext;
   reason: string;
+  decision_reason?: string;
+  expected_version?: number;
   correlation_id: string;
 }

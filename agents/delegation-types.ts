@@ -54,6 +54,8 @@ export interface DelegationTaskRecord {
   retry_count: number;
   max_retries: number;
   timeout_ms: number;
+  priority: number;
+  deadline_at: string | null;
   idempotency_key: string | null;
   dependencies: string[];
   child_task_ids: string[];
@@ -195,6 +197,8 @@ export interface CreateObjectiveInput {
   objective: string;
   context?: Record<string, unknown>;
   environment?: ExecutionEnvironment;
+  priority?: number;
+  deadline_at?: string | null;
   idempotency_key?: string;
 }
 

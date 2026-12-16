@@ -52,3 +52,9 @@ venv/
 # Stage 4.6 sandbox execution artifacts
 /sandbox/
 .tejaura-sandbox/
+
+# Phase 2.3 browser test artifacts
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/

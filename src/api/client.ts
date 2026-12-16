@@ -9,6 +9,9 @@ import type {
   AuthStatusResponse,
   AutonomyLevel,
   ComputeNodeItem,
+  ConversationItem,
+  ConversationMessageItem,
+  ConversationStreamEvent,
   ExecutionAttempt,
   ExecutionEnvironment,
   ManagedAgentItem,
@@ -46,6 +49,7 @@ export class ApiError extends Error {
   readonly mfaRequired?: boolean;
   readonly approvalId?: string;
   readonly requiresApproval?: boolean;
+  readonly retryable: boolean;
 
   constructor(
     status: number,
@@ -54,6 +58,7 @@ export class ApiError extends Error {
     mfaRequired?: boolean,
     approvalId?: string,
     requiresApproval?: boolean,
+    retryable = false,
   ) {
     super(message);
     this.status = status;
@@ -61,21 +66,43 @@ export class ApiError extends Error {
     this.mfaRequired = mfaRequired;
     this.approvalId = approvalId;
     this.requiresApproval = requiresApproval;
+    this.retryable = retryable;
   }
 }
 
-async function apiRequest<T>(
+export interface ApiResponseMeta<T> {
+  data: T;
+  status: number;
+  etag: string | null;
+  idempotentReplay: boolean;
+}
+
+export interface ApiRequestOptions {
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  body?: unknown;
+  headers?: Record<string, string>;
+  ifMatch?: string | number;
+  idempotencyKey?: string;
+}
+
+export async function apiRequestWithMeta<T>(
   path: string,
-  options: {
-    method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
-    body?: unknown;
-  } = {},
-): Promise<T> {
+  options: ApiRequestOptions = {},
+): Promise<ApiResponseMeta<T>> {
   const method = options.method ?? 'GET';
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { ...(options.headers ?? {}) };
   if (method !== 'GET') {
     headers['Content-Type'] = 'application/json';
     headers['X-TEJAURA-CSRF'] = '1';
+  }
+  if (options.ifMatch !== undefined) {
+    headers['If-Match'] =
+      typeof options.ifMatch === 'number'
+        ? `"${options.ifMatch}"`
+        : options.ifMatch;
+  }
+  if (options.idempotencyKey) {
+    headers['Idempotency-Key'] = options.idempotencyKey;
   }
 
   const res = await fetch(path, {
@@ -88,19 +115,43 @@ async function apiRequest<T>(
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok || data.ok === false) {
     const approval = data.approval as { id?: unknown } | undefined;
+    const nestedError =
+      typeof data.error === 'object' && data.error !== null
+        ? (data.error as Record<string, unknown>)
+        : null;
     throw new ApiError(
       res.status,
       typeof data.code === 'string' ? data.code : 'REQUEST_FAILED',
       typeof data.error === 'string'
         ? data.error
-        : `Control plane request failed with HTTP ${res.status}.`,
+        : typeof nestedError?.message === 'string'
+          ? nestedError.message
+          : `Control plane request failed with HTTP ${res.status}.`,
       data.mfa_required === true,
       typeof approval?.id === 'string' ? approval.id : undefined,
       data.requires_approval === true,
+      data.retryable === true || nestedError?.retryable === true,
     );
   }
 
-  return data as T;
+  return {
+    data: data as T,
+    status: res.status,
+    etag: res.headers.get('ETag'),
+    idempotentReplay: res.headers.get('Idempotent-Replayed') === 'true',
+  };
+}
+
+async function apiRequest<T>(
+  path: string,
+  options: ApiRequestOptions = {},
+): Promise<T> {
+  const response = await apiRequestWithMeta<T>(path, options);
+  return response.data;
+}
+
+export function createIdempotencyKey(prefix = 'idem'): string {
+  return `${prefix}_${crypto.randomUUID()}`;
 }
 
 export const controlPlaneApi = {
@@ -256,6 +307,7 @@ export const controlPlaneApi = {
     approvalId: string,
     decision: 'approved' | 'rejected',
     reason: string,
+    version?: number,
   ): Promise<{
     ok: true;
     approval: ApprovalItem;
@@ -263,7 +315,8 @@ export const controlPlaneApi = {
   }> {
     return apiRequest(`/api/approvals/${encodeURIComponent(approvalId)}/decide`, {
       method: 'POST',
-      body: { decision, reason },
+      ifMatch: version,
+      body: { decision, reason, decision_reason: reason },
     });
   },
 
@@ -438,9 +491,11 @@ export const controlPlaneApi = {
   updateAgent(
     agentId: string,
     input: Partial<Omit<ManagedAgentItem, 'id' | 'created_at' | 'updated_at'>>,
+    version?: number,
   ): Promise<{ ok: true; agent: ManagedAgentItem }> {
     return apiRequest(`/api/agents/${encodeURIComponent(agentId)}`, {
       method: 'PATCH',
+      ifMatch: version,
       body: input,
     });
   },
@@ -449,9 +504,11 @@ export const controlPlaneApi = {
     agentId: string,
     status: AgentStatus,
     enabled: boolean,
+    version?: number,
   ): Promise<{ ok: true; agent: ManagedAgentItem }> {
     return apiRequest(`/api/agents/${encodeURIComponent(agentId)}/status`, {
       method: 'POST',
+      ifMatch: version,
       body: { status, enabled },
     });
   },
@@ -491,9 +548,11 @@ export const controlPlaneApi = {
   toggleModel(
     modelId: string,
     enabled: boolean,
+    version?: number,
   ): Promise<{ ok: true; model: ModelInventoryItem }> {
     return apiRequest(`/api/models/${encodeURIComponent(modelId)}/toggle`, {
       method: 'POST',
+      ifMatch: version,
       body: { enabled },
     });
   },
@@ -501,26 +560,30 @@ export const controlPlaneApi = {
   setModelRole(
     modelId: string,
     role: 'default' | 'backup',
+    version?: number,
   ): Promise<{ ok: true; model: ModelInventoryItem }> {
     return apiRequest(`/api/models/${encodeURIComponent(modelId)}/role`, {
       method: 'POST',
+      ifMatch: version,
       body: { role },
     });
   },
 
-  verifyModelInstall(modelId: string): Promise<{
+  verifyModelInstall(modelId: string, version?: number): Promise<{
     ok: true;
     model: ModelInventoryItem;
   }> {
     return apiRequest(`/api/models/${encodeURIComponent(modelId)}/verify-install`, {
       method: 'POST',
+      ifMatch: version,
       body: {},
     });
   },
 
-  deleteModel(modelId: string): Promise<{ ok: true; model_id: string }> {
+  deleteModel(modelId: string, version?: number): Promise<{ ok: true; model_id: string }> {
     return apiRequest(`/api/models/${encodeURIComponent(modelId)}`, {
       method: 'DELETE',
+      ifMatch: version,
     });
   },
 
@@ -625,9 +688,11 @@ export const controlPlaneApi = {
       environment: ExecutionEnvironment;
       assigned_agent_ids: string[];
     }>,
+    version?: number,
   ): Promise<{ ok: true; project: ManagedProjectItem }> {
     return apiRequest(`/api/projects/${encodeURIComponent(projectId)}`, {
       method: 'PATCH',
+      ifMatch: version,
       body: input,
     });
   },
@@ -637,7 +702,9 @@ export const controlPlaneApi = {
     input: {
       target_environment?: ExecutionEnvironment;
       notes?: string;
-      },
+      approval_id?: string;
+    },
+    version?: number,
   ): Promise<{
     ok: true;
     project: ManagedProjectItem;
@@ -646,14 +713,173 @@ export const controlPlaneApi = {
   }> {
     return apiRequest(`/api/projects/${encodeURIComponent(projectId)}/deploy`, {
       method: 'POST',
+      ifMatch: version,
       body: input,
     });
   },
 
-  deleteProject(projectId: string): Promise<{ ok: true; project_id: string }> {
+  deleteProject(
+    projectId: string,
+    version?: number,
+  ): Promise<{ ok: true; project_id: string }> {
     return apiRequest(`/api/projects/${encodeURIComponent(projectId)}`, {
       method: 'DELETE',
+      ifMatch: version,
     });
+  },
+
+  // -------------------- M1 Owner Conversations --------------------
+
+  listConversations(params: {
+    q?: string;
+    archived?: boolean;
+    project_id?: string;
+    limit?: number;
+    cursor?: string;
+  } = {}): Promise<{
+    ok: true;
+    conversations: ConversationItem[];
+    next_cursor: string | null;
+    has_more: boolean;
+  }> {
+    const query = new URLSearchParams();
+    if (params.q) query.set('q', params.q);
+    if (params.archived) query.set('archived', 'true');
+    if (params.project_id) query.set('project_id', params.project_id);
+    if (params.limit) query.set('limit', String(params.limit));
+    if (params.cursor) query.set('cursor', params.cursor);
+    const suffix = query.toString();
+    return apiRequest(`/api/v1/conversations${suffix ? `?${suffix}` : ''}`);
+  },
+
+  createConversation(
+    input: { title?: string; project_id?: string | null; agent_id?: string | null },
+    idempotencyKey: string,
+  ): Promise<{ ok: true; conversation: ConversationItem }> {
+    return apiRequest('/api/v1/conversations', {
+      method: 'POST',
+      idempotencyKey,
+      body: input,
+    });
+  },
+
+  getConversation(
+    conversationId: string,
+  ): Promise<{ ok: true; conversation: ConversationItem }> {
+    return apiRequest(`/api/v1/conversations/${encodeURIComponent(conversationId)}`);
+  },
+
+  updateConversation(
+    conversationId: string,
+    input: Partial<{
+      title: string;
+      status: 'active' | 'archived';
+      project_id: string | null;
+      agent_id: string | null;
+    }>,
+    version: number,
+  ): Promise<{ ok: true; conversation: ConversationItem }> {
+    return apiRequest(`/api/v1/conversations/${encodeURIComponent(conversationId)}`, {
+      method: 'PATCH',
+      ifMatch: version,
+      body: input,
+    });
+  },
+
+  deleteConversation(
+    conversationId: string,
+    version: number,
+  ): Promise<{ ok: true; conversation_id: string; deleted: true }> {
+    return apiRequest(`/api/v1/conversations/${encodeURIComponent(conversationId)}`, {
+      method: 'DELETE',
+      ifMatch: version,
+    });
+  },
+
+  listConversationMessages(
+    conversationId: string,
+    params: { limit?: number; after_message_id?: string } = {},
+  ): Promise<{ ok: true; messages: ConversationMessageItem[]; has_more: boolean }> {
+    const query = new URLSearchParams();
+    if (params.limit) query.set('limit', String(params.limit));
+    if (params.after_message_id) query.set('after_message_id', params.after_message_id);
+    const suffix = query.toString();
+    return apiRequest(
+      `/api/v1/conversations/${encodeURIComponent(conversationId)}/messages${suffix ? `?${suffix}` : ''}`,
+    );
+  },
+
+  appendConversationMessage(
+    conversationId: string,
+    input: {
+      content: string;
+      requested_agent_id?: string | null;
+      client_message_id?: string;
+    },
+    idempotencyKey: string,
+  ): Promise<{
+    ok: true;
+    user_message: ConversationMessageItem;
+    assistant_message: ConversationMessageItem;
+    stream_url: string;
+    duplicate: boolean;
+  }> {
+    return apiRequest(
+      `/api/v1/conversations/${encodeURIComponent(conversationId)}/messages`,
+      { method: 'POST', idempotencyKey, body: input },
+    );
+  },
+
+  stopConversationMessage(
+    messageId: string,
+  ): Promise<{ ok: true; message: ConversationMessageItem }> {
+    return apiRequest(`/api/v1/messages/${encodeURIComponent(messageId)}/stop`, {
+      method: 'POST',
+      body: {},
+    });
+  },
+
+  conversationStreamUrl(messageId: string): string {
+    return `/api/v1/messages/${encodeURIComponent(messageId)}/stream`;
+  },
+
+  openConversationStream(
+    messageId: string,
+    handlers: {
+      onEvent: (event: ConversationStreamEvent) => void;
+      onEnd?: (status: string) => void;
+      onError?: () => void;
+    },
+  ): EventSource {
+    const source = new EventSource(this.conversationStreamUrl(messageId));
+    const eventTypes = [
+      'message.pending',
+      'message.delta',
+      'message.citation',
+      'message.action',
+      'message.done',
+      'message.error',
+      'message.stopped',
+    ];
+    for (const eventType of eventTypes) {
+      source.addEventListener(eventType, (event) => {
+        const payload = JSON.parse((event as MessageEvent).data) as Record<string, unknown>;
+        handlers.onEvent({
+          event_id: Number((event as MessageEvent).lastEventId || 0),
+          message_id: messageId,
+          event_type: eventType,
+          data: payload,
+          created_at: new Date().toISOString(),
+        });
+      });
+    }
+    source.addEventListener('stream.end', (event) => {
+      const payload = JSON.parse((event as MessageEvent).data) as { status?: unknown };
+      handlers.onEnd?.(typeof payload.status === 'string' ? payload.status : 'complete');
+      source.close();
+    });
+    source.onerror = () => handlers.onError?.();
+    return source;
   },
 
   // -------------------- Stage 4.6 Department Agents & Orchestration --------------------

@@ -19,6 +19,7 @@ async function startServer(): Promise<void> {
 
   // Recover abandoned worker leases from prior crash/restart and start worker loop.
   bundle.orchestrator.startWorkerLoop(1500);
+  bundle.missionRuntime.start();
 
   if (!IS_PRODUCTION) {
     const { createServer: createViteServer } = await import('vite');

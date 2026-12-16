@@ -76,10 +76,25 @@ import {
   AirLlmModelWorker,
   DelegationEngine,
   SqliteDelegationStore,
+  ToolSelector,
   type DelegationStore,
   type ModelWorkerClient,
 } from '../../agents/index.ts';
 import { ManagementService } from '../management/index.ts';
+import {
+  ConversationService,
+  SqliteConversationStore,
+  type ConversationStore,
+} from '../conversations/index.ts';
+import { ContextService } from '../context/index.ts';
+import {
+  CeoOrchestrator,
+  MissionCompiler,
+  MissionRuntime,
+  SqliteMissionStore,
+} from '../missions/index.ts';
+import { ProviderIntelligence } from '../../intelligence/providers/index.ts';
+import { registerM2Routes } from './m2-routes.ts';
 import {
   TaskOrchestrator,
   type ExternalTaskActionHandler,
@@ -93,6 +108,7 @@ export interface ControlPlaneServerOptions {
   systemConfig?: unknown;
   environment?: AuthRequestContext['environment'];
   store?: OrchestrationStore;
+  conversationStore?: ConversationStore;
   identityStore?: IdentityStoreBackend;
   vaultBackend?: EncryptedVaultBackend;
   auditStorage?: AuditStorage;
@@ -113,6 +129,9 @@ export interface ControlPlaneServerOptions {
   allowSimulatedSandbox?: boolean;
   maxConcurrentDelegationTasks?: number;
   maxTotalDelegationTasksPerProject?: number;
+  missionRuntimeIntervalMs?: number;
+  missionMaxTasksPerTick?: number;
+  maxConcurrentMissions?: number;
 }
 
 export interface ControlPlaneAppBundle {
@@ -133,6 +152,15 @@ export interface ControlPlaneAppBundle {
   sandboxAdapter: ContainerSandboxAdapter;
   modelWorker: ModelWorkerClient | null;
   management: ManagementService;
+  conversationStore: ConversationStore;
+  conversationService: ConversationService;
+  missionStore: SqliteMissionStore;
+  contextService: ContextService;
+  toolSelector: ToolSelector;
+  missionCompiler: MissionCompiler;
+  ceoOrchestrator: CeoOrchestrator;
+  missionRuntime: MissionRuntime;
+  providerIntelligence: ProviderIntelligence;
   close: () => void;
 }
 
@@ -164,6 +192,14 @@ const DEFAULT_WORKER_SERVICE_PRINCIPAL: RbacPrincipal = {
   role: 'worker_service',
   authenticated: true,
   auth_source: 'tejaura-worker-runtime',
+};
+
+const PROVIDER_SECRET_PRINCIPAL: RbacPrincipal = {
+  actor_id: 'provider_runtime',
+  actor_type: 'system',
+  role: 'owner',
+  authenticated: true,
+  auth_source: 'tejaura-provider-runtime',
 };
 
 function resolveMasterKeyMaterial(
@@ -240,6 +276,45 @@ function getDefaultTrustedEndpoints(): TrustedRuntimeEndpoint[] {
     });
   }
   return endpoints;
+}
+
+function stableStringify(value: unknown): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) {
+    return `[${value.map((entry) => stableStringify(entry)).join(',')}]`;
+  }
+  const record = value as Record<string, unknown>;
+  const keys = Object.keys(record).sort();
+  return `{${keys
+    .map((key) => `${JSON.stringify(key)}:${stableStringify(record[key])}`)
+    .join(',')}}`;
+}
+
+function sha256Hex(value: string): string {
+  return crypto.createHash('sha256').update(value, 'utf8').digest('hex');
+}
+
+function parseIfMatchVersion(header: string | undefined): number | null {
+  if (typeof header !== 'string' || header.trim().length === 0) return null;
+  const raw = header.trim().replace(/^W\//, '').replace(/^"|"$/g, '');
+  const versionPart = raw.includes(':') ? raw.slice(raw.lastIndexOf(':') + 1) : raw;
+  const version = Number(versionPart);
+  return Number.isInteger(version) && version >= 1 ? version : null;
+}
+
+function formatEtag(resourceId: string, version: number): string {
+  return `"${resourceId}:${version}"`;
+}
+
+function parseIdempotencyResponse(
+  responseJson: string,
+): Record<string, unknown> | null {
+  try {
+    const parsed: unknown = JSON.parse(responseJson);
+    return isPlainObject(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -502,6 +577,86 @@ export function createControlPlaneApp(
     clock,
   });
   management.syncFromPersistenceOnStartup();
+
+  const ownsConversationStore = !options.conversationStore;
+  const conversationStore =
+    options.conversationStore ??
+    new SqliteConversationStore({ dbPath: resolvedDbPath });
+  const conversationService = new ConversationService({
+    store: conversationStore,
+    router,
+    auditLogger,
+    systemConfig,
+    clock,
+    validateAgentId: (agentId) => store.getManagedAgent(agentId) !== null,
+    validateProjectId: (projectId) => store.getManagedProject(projectId) !== null,
+  });
+  conversationStore.deleteExpiredApiIdempotencyRecords(clock().toISOString());
+
+  const missionStore = new SqliteMissionStore({ dbPath: resolvedDbPath });
+  const contextService = new ContextService({
+    store: missionStore,
+    auditLogger,
+    clock,
+  });
+  const toolSelector = new ToolSelector();
+  const missionCompiler = new MissionCompiler({
+    store: missionStore,
+    contextService,
+    toolSelector,
+    auditLogger,
+    clock,
+    listProjects: () =>
+      store.listManagedProjects({ limit: 200 }).items.map((project) => ({
+        project_id: project.project_id,
+        name: project.name,
+        slug: project.slug,
+        description: project.description,
+        project_type: project.project_type,
+        environment: project.environment,
+        workspace_path: project.workspace_path,
+      })),
+  });
+  const providerIntelligence = new ProviderIntelligence({
+    store: missionStore,
+    registry,
+    hardware,
+    lifecycle,
+    runtime,
+    router,
+    clock,
+    secretResolver: (name) => {
+      const fromEnv = process.env[name];
+      if (typeof fromEnv === 'string' && fromEnv.trim().length >= 4) {
+        return fromEnv.trim();
+      }
+      const fromVault = secretsManager.getSecret({
+        principal: PROVIDER_SECRET_PRINCIPAL,
+        key: name,
+        correlation_id: `corr_provider_secret_${Date.now()}`,
+      });
+      return fromVault.ok ? fromVault.value : undefined;
+    },
+  });
+  const ceoOrchestrator = new CeoOrchestrator({
+    store: missionStore,
+    delegationEngine,
+    compiler: missionCompiler,
+    auditLogger,
+    clock,
+    maxConcurrentMissions: options.maxConcurrentMissions ?? 4,
+  });
+  const missionRuntime = new MissionRuntime({
+    delegationEngine,
+    ceoOrchestrator,
+    ownerId: () => identityStore.load().owner?.owner_id ?? 'owner_primary',
+    auditLogger,
+    clock,
+    intervalMs: options.missionRuntimeIntervalMs ?? 2_000,
+    maxTasksPerTick: options.missionMaxTasksPerTick ?? 6,
+    pauseTaskWorker: () => orchestrator.stopWorkerLoop(),
+    resumeTaskWorker: () => orchestrator.startWorkerLoop(1_500),
+  });
 
   const app = express();
   app.disable('x-powered-by');
@@ -1261,6 +1416,499 @@ export function createControlPlaneApp(
     },
   );
 
+  // -------------------- M1 Owner Conversations --------------------
+
+  app.get(
+    '/api/v1/conversations',
+    requireOwnerAuth('governance:read'),
+    (req: AuthedRequest, res: Response) => {
+      const rawLimit = typeof req.query.limit === 'string' ? Number(req.query.limit) : 30;
+      const outcome = conversationService.listConversations(
+        {
+          query: typeof req.query.q === 'string' ? req.query.q : undefined,
+          archived: req.query.archived === 'true',
+          project_id: typeof req.query.project_id === 'string' ? req.query.project_id : undefined,
+          limit: Number.isFinite(rawLimit) ? rawLimit : 30,
+          cursor: typeof req.query.cursor === 'string' ? req.query.cursor : undefined,
+        },
+        {
+          actor: req.tejauraSession!.toPolicyActor(),
+          correlation_id: req.tejauraCorrelationId ?? 'corr_conv_list',
+        },
+      );
+      if (!outcome.ok) {
+        res.status(outcome.http_status).json({ ok: false, code: outcome.code, error: outcome.error });
+        return;
+      }
+      res.json({ ok: true, ...outcome.data });
+    },
+  );
+
+  app.post(
+    '/api/v1/conversations',
+    requireOwnerAuth('governance:write'),
+    (req: AuthedRequest, res: Response) => {
+      const session = req.tejauraSession!;
+      const idempotencyKey = req.header('Idempotency-Key')?.trim();
+      if (!idempotencyKey || idempotencyKey.length < 8 || idempotencyKey.length > 128) {
+        res.status(400).json({
+          ok: false,
+          code: 'IDEMPOTENCY_KEY_REQUIRED',
+          error: 'Idempotency-Key header is required (8-128 characters).',
+        });
+        return;
+      }
+      if (!isPlainObject(req.body)) {
+        res.status(400).json({ ok: false, code: 'INVALID_BODY', error: 'Conversation payload must be a JSON object.' });
+        return;
+      }
+
+      const routeKey = 'POST /api/v1/conversations';
+      const keyHash = sha256Hex(`${session.owner_id}\n${routeKey}\n${idempotencyKey}`);
+      const requestHash = sha256Hex(stableStringify(req.body));
+      const now = clock();
+      const nowIso = now.toISOString();
+      const reserved = conversationStore.reserveApiIdempotencyRecord(
+        {
+          key_hash: keyHash,
+          owner_id: session.owner_id,
+          route: routeKey,
+          request_hash: requestHash,
+          created_at: nowIso,
+          expires_at: new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString(),
+        },
+        nowIso,
+      );
+      if (!reserved) {
+        const replay = conversationStore.getApiIdempotencyRecord(keyHash, nowIso);
+        if (
+          !replay ||
+          replay.owner_id !== session.owner_id ||
+          replay.route !== routeKey ||
+          replay.request_hash !== requestHash
+        ) {
+          res.status(409).json({
+            ok: false,
+            code: 'IDEMPOTENCY_KEY_REUSED',
+            error: 'Idempotency-Key was already used with a different request.',
+          });
+          return;
+        }
+        if (replay.response_status === 0) {
+          res.status(409).json({
+            ok: false,
+            code: 'IDEMPOTENCY_IN_PROGRESS',
+            error: 'An identical request is still in progress. Retry shortly.',
+          });
+          return;
+        }
+        const replayBody = parseIdempotencyResponse(replay.response_json);
+        if (!replayBody) {
+          res.status(500).json({
+            ok: false,
+            code: 'IDEMPOTENCY_RECORD_CORRUPT',
+            error: 'Stored idempotent response is not valid JSON.',
+          });
+          return;
+        }
+        res.setHeader('Idempotent-Replayed', 'true');
+        res.status(replay.response_status).json(replayBody);
+        return;
+      }
+
+      let outcome: ReturnType<typeof conversationService.createConversation>;
+      try {
+        outcome = conversationService.createConversation(
+          {
+            title: typeof req.body.title === 'string' ? req.body.title : undefined,
+            project_id: typeof req.body.project_id === 'string' ? req.body.project_id : null,
+            agent_id: typeof req.body.agent_id === 'string' ? req.body.agent_id : null,
+          },
+          {
+            actor: session.toPolicyActor(),
+            correlation_id: req.tejauraCorrelationId ?? 'corr_conv_create',
+          },
+        );
+      } catch (err) {
+        conversationStore.deleteApiIdempotencyRecord(keyHash);
+        throw err;
+      }
+      if (!outcome.ok) {
+        conversationStore.deleteApiIdempotencyRecord(keyHash);
+        res.status(outcome.http_status).json({ ok: false, code: outcome.code, error: outcome.error });
+        return;
+      }
+
+      const body = { ok: true, conversation: outcome.data };
+      conversationStore.completeApiIdempotencyRecord(
+        keyHash,
+        201,
+        JSON.stringify(body),
+      );
+      res.setHeader('ETag', formatEtag(outcome.data.conversation_id, outcome.data.version));
+      res.status(201).json(body);
+    },
+  );
+
+  app.get(
+    '/api/v1/conversations/:id',
+    requireOwnerAuth('governance:read'),
+    (req: AuthedRequest, res: Response) => {
+      const conversationId = sanitizeString(req.params.id, 2, 128);
+      if (!conversationId) {
+        res.status(400).json({ ok: false, code: 'INVALID_CONVERSATION_ID', error: 'Invalid conversation ID.' });
+        return;
+      }
+      const outcome = conversationService.getConversation(conversationId, {
+        actor: req.tejauraSession!.toPolicyActor(),
+        correlation_id: req.tejauraCorrelationId ?? 'corr_conv_get',
+      });
+      if (!outcome.ok) {
+        res.status(outcome.http_status).json({ ok: false, code: outcome.code, error: outcome.error });
+        return;
+      }
+      res.setHeader('ETag', formatEtag(outcome.data.conversation_id, outcome.data.version));
+      res.json({ ok: true, conversation: outcome.data });
+    },
+  );
+
+  app.patch(
+    '/api/v1/conversations/:id',
+    requireOwnerAuth('governance:write'),
+    (req: AuthedRequest, res: Response) => {
+      const conversationId = sanitizeString(req.params.id, 2, 128);
+      const expectedVersion = parseIfMatchVersion(req.header('If-Match'));
+      if (!conversationId || !isPlainObject(req.body)) {
+        res.status(400).json({ ok: false, code: 'INVALID_CONVERSATION_UPDATE', error: 'Conversation ID and JSON body are required.' });
+        return;
+      }
+      if (expectedVersion === null) {
+        res.status(428).json({
+          ok: false,
+          code: 'PRECONDITION_REQUIRED',
+          error: 'If-Match header with the conversation version is required.',
+        });
+        return;
+      }
+      const outcome = conversationService.updateConversation(
+        conversationId,
+        {
+          title: typeof req.body.title === 'string' ? req.body.title : undefined,
+          status: req.body.status === 'active' || req.body.status === 'archived' ? req.body.status : undefined,
+          project_id:
+            req.body.project_id === null
+              ? null
+              : typeof req.body.project_id === 'string'
+                ? req.body.project_id
+                : undefined,
+          agent_id:
+            req.body.agent_id === null
+              ? null
+              : typeof req.body.agent_id === 'string'
+                ? req.body.agent_id
+                : undefined,
+        },
+        expectedVersion,
+        {
+          actor: req.tejauraSession!.toPolicyActor(),
+          correlation_id: req.tejauraCorrelationId ?? 'corr_conv_update',
+        },
+      );
+      if (!outcome.ok) {
+        res.status(outcome.http_status).json({ ok: false, code: outcome.code, error: outcome.error });
+        return;
+      }
+      res.setHeader('ETag', formatEtag(outcome.data.conversation_id, outcome.data.version));
+      res.json({ ok: true, conversation: outcome.data });
+    },
+  );
+
+  app.delete(
+    '/api/v1/conversations/:id',
+    requireOwnerAuth('governance:write'),
+    (req: AuthedRequest, res: Response) => {
+      const conversationId = sanitizeString(req.params.id, 2, 128);
+      const expectedVersion = parseIfMatchVersion(req.header('If-Match'));
+      if (!conversationId) {
+        res.status(400).json({ ok: false, code: 'INVALID_CONVERSATION_ID', error: 'Invalid conversation ID.' });
+        return;
+      }
+      if (expectedVersion === null) {
+        res.status(428).json({
+          ok: false,
+          code: 'PRECONDITION_REQUIRED',
+          error: 'If-Match header with the conversation version is required.',
+        });
+        return;
+      }
+      const outcome = conversationService.deleteConversation(conversationId, expectedVersion, {
+        actor: req.tejauraSession!.toPolicyActor(),
+        correlation_id: req.tejauraCorrelationId ?? 'corr_conv_delete',
+      });
+      if (!outcome.ok) {
+        res.status(outcome.http_status).json({ ok: false, code: outcome.code, error: outcome.error });
+        return;
+      }
+      res.json({ ok: true, ...outcome.data });
+    },
+  );
+
+  app.get(
+    '/api/v1/conversations/:id/messages',
+    requireOwnerAuth('governance:read'),
+    (req: AuthedRequest, res: Response) => {
+      const conversationId = sanitizeString(req.params.id, 2, 128);
+      if (!conversationId) {
+        res.status(400).json({ ok: false, code: 'INVALID_CONVERSATION_ID', error: 'Invalid conversation ID.' });
+        return;
+      }
+      const rawLimit = typeof req.query.limit === 'string' ? Number(req.query.limit) : 50;
+      const outcome = conversationService.listMessages(
+        conversationId,
+        {
+          limit: Number.isFinite(rawLimit) ? rawLimit : 50,
+          after_message_id:
+            typeof req.query.after_message_id === 'string'
+              ? req.query.after_message_id
+              : undefined,
+        },
+        {
+          actor: req.tejauraSession!.toPolicyActor(),
+          correlation_id: req.tejauraCorrelationId ?? 'corr_msg_list',
+        },
+      );
+      if (!outcome.ok) {
+        res.status(outcome.http_status).json({ ok: false, code: outcome.code, error: outcome.error });
+        return;
+      }
+      res.json({ ok: true, ...outcome.data });
+    },
+  );
+
+  app.post(
+    '/api/v1/conversations/:id/messages',
+    requireOwnerAuth('governance:write'),
+    (req: AuthedRequest, res: Response) => {
+      const session = req.tejauraSession!;
+      const conversationId = sanitizeString(req.params.id, 2, 128);
+      const idempotencyKey = req.header('Idempotency-Key')?.trim();
+      if (!conversationId || !isPlainObject(req.body)) {
+        res.status(400).json({ ok: false, code: 'INVALID_MESSAGE_REQUEST', error: 'Conversation ID and JSON body are required.' });
+        return;
+      }
+      if (!idempotencyKey || idempotencyKey.length < 8 || idempotencyKey.length > 128) {
+        res.status(400).json({
+          ok: false,
+          code: 'IDEMPOTENCY_KEY_REQUIRED',
+          error: 'Idempotency-Key header is required (8-128 characters).',
+        });
+        return;
+      }
+      if (typeof req.body.content !== 'string') {
+        res.status(400).json({ ok: false, code: 'INVALID_MESSAGE', error: 'Message content is required.' });
+        return;
+      }
+
+      const routeKey = `POST /api/v1/conversations/${conversationId}/messages`;
+      const keyHash = sha256Hex(`${session.owner_id}\n${routeKey}\n${idempotencyKey}`);
+      const requestHash = sha256Hex(stableStringify(req.body));
+      const now = clock();
+      const nowIso = now.toISOString();
+      const reserved = conversationStore.reserveApiIdempotencyRecord(
+        {
+          key_hash: keyHash,
+          owner_id: session.owner_id,
+          route: routeKey,
+          request_hash: requestHash,
+          created_at: nowIso,
+          expires_at: new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString(),
+        },
+        nowIso,
+      );
+      if (!reserved) {
+        const replay = conversationStore.getApiIdempotencyRecord(keyHash, nowIso);
+        if (
+          !replay ||
+          replay.owner_id !== session.owner_id ||
+          replay.route !== routeKey ||
+          replay.request_hash !== requestHash
+        ) {
+          res.status(409).json({
+            ok: false,
+            code: 'IDEMPOTENCY_KEY_REUSED',
+            error: 'Idempotency-Key was already used with a different request.',
+          });
+          return;
+        }
+        if (replay.response_status === 0) {
+          res.status(409).json({
+            ok: false,
+            code: 'IDEMPOTENCY_IN_PROGRESS',
+            error: 'An identical request is still in progress. Retry shortly.',
+          });
+          return;
+        }
+        const replayBody = parseIdempotencyResponse(replay.response_json);
+        if (!replayBody) {
+          res.status(500).json({
+            ok: false,
+            code: 'IDEMPOTENCY_RECORD_CORRUPT',
+            error: 'Stored idempotent response is not valid JSON.',
+          });
+          return;
+        }
+        res.setHeader('Idempotent-Replayed', 'true');
+        res.status(replay.response_status).json(replayBody);
+        return;
+      }
+
+      let outcome: ReturnType<typeof conversationService.appendMessage>;
+      try {
+        outcome = conversationService.appendMessage(
+          conversationId,
+          {
+            content: req.body.content,
+            requested_agent_id:
+              typeof req.body.requested_agent_id === 'string'
+                ? req.body.requested_agent_id
+                : null,
+            client_message_id:
+              typeof req.body.client_message_id === 'string'
+                ? req.body.client_message_id
+                : idempotencyKey,
+          },
+          {
+            actor: session.toPolicyActor(),
+            correlation_id: req.tejauraCorrelationId ?? 'corr_msg_append',
+          },
+        );
+      } catch (err) {
+        conversationStore.deleteApiIdempotencyRecord(keyHash);
+        throw err;
+      }
+      if (!outcome.ok) {
+        conversationStore.deleteApiIdempotencyRecord(keyHash);
+        res.status(outcome.http_status).json({ ok: false, code: outcome.code, error: outcome.error });
+        return;
+      }
+
+      const body = { ok: true, ...outcome.data };
+      conversationStore.completeApiIdempotencyRecord(
+        keyHash,
+        202,
+        JSON.stringify(body),
+      );
+      res.status(202).json(body);
+    },
+  );
+
+  app.post(
+    '/api/v1/messages/:id/stop',
+    requireOwnerAuth('governance:write'),
+    (req: AuthedRequest, res: Response) => {
+      const messageId = sanitizeString(req.params.id, 2, 128);
+      if (!messageId) {
+        res.status(400).json({ ok: false, code: 'INVALID_MESSAGE_ID', error: 'Invalid message ID.' });
+        return;
+      }
+      const outcome = conversationService.stopMessage(messageId, {
+        actor: req.tejauraSession!.toPolicyActor(),
+        correlation_id: req.tejauraCorrelationId ?? 'corr_msg_stop',
+      });
+      if (!outcome.ok) {
+        res.status(outcome.http_status).json({ ok: false, code: outcome.code, error: outcome.error });
+        return;
+      }
+      res.json({ ok: true, message: outcome.data.message });
+    },
+  );
+
+  // GET only attaches to persisted execution state. It must never start a model call.
+  app.get(
+    '/api/v1/messages/:id/stream',
+    requireOwnerAuth('governance:read'),
+    (req: AuthedRequest, res: Response) => {
+      const messageId = sanitizeString(req.params.id, 2, 128);
+      if (!messageId) {
+        res.status(400).json({ ok: false, code: 'INVALID_MESSAGE_ID', error: 'Invalid message ID.' });
+        return;
+      }
+      const rawAfter = req.header('Last-Event-ID') ?? req.query.after;
+      const parsedAfter =
+        typeof rawAfter === 'string' && Number.isFinite(Number(rawAfter))
+          ? Math.max(0, Math.floor(Number(rawAfter)))
+          : 0;
+
+      const ctx = {
+        actor: req.tejauraSession!.toPolicyActor(),
+        correlation_id: req.tejauraCorrelationId ?? 'corr_msg_stream',
+      };
+      const initial = conversationService.getStreamSnapshot(messageId, parsedAfter, ctx);
+      if (!initial.ok) {
+        res.status(initial.http_status).json({ ok: false, code: initial.code, error: initial.error });
+        return;
+      }
+
+      res.status(200);
+      res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache, no-transform');
+      res.setHeader('Connection', 'keep-alive');
+      res.setHeader('X-Accel-Buffering', 'no');
+      res.flushHeaders();
+
+      let lastEventId = parsedAfter;
+      let closed = false;
+      let terminalSent = false;
+      let pollTimer: ReturnType<typeof setInterval> | undefined;
+      let heartbeatTimer: ReturnType<typeof setInterval> | undefined;
+      let deadline: ReturnType<typeof setTimeout> | undefined;
+      const writeEvent = (eventId: number, eventType: string, data: unknown) => {
+        res.write(`id: ${eventId}\nevent: ${eventType}\ndata: ${JSON.stringify(data)}\n\n`);
+      };
+      const cleanup = () => {
+        if (closed) return;
+        closed = true;
+        if (pollTimer) clearInterval(pollTimer);
+        if (heartbeatTimer) clearInterval(heartbeatTimer);
+        if (deadline) clearTimeout(deadline);
+      };
+      const finish = (status: string) => {
+        if (terminalSent || closed) return;
+        terminalSent = true;
+        res.write(`event: stream.end\ndata: ${JSON.stringify({ message_id: messageId, status })}\n\n`);
+        res.end();
+        cleanup();
+      };
+      const poll = () => {
+        if (closed) return;
+        const snapshot = conversationService.getStreamSnapshot(messageId, lastEventId, ctx);
+        if (!snapshot.ok) {
+          finish('error');
+          return;
+        }
+        for (const event of snapshot.data.events) {
+          lastEventId = Math.max(lastEventId, event.event_id);
+          writeEvent(event.event_id, event.event_type, event.data);
+        }
+        if (snapshot.data.terminal) {
+          finish(snapshot.data.message.status);
+        }
+      };
+
+      res.write(': connected\n\n');
+      poll();
+      if (closed || terminalSent) return;
+
+      pollTimer = setInterval(poll, 300);
+      heartbeatTimer = setInterval(() => {
+        if (!closed) res.write(': heartbeat\n\n');
+      }, 15_000);
+      deadline = setTimeout(() => finish('timeout'), 5 * 60_000);
+
+      req.on('close', cleanup);
+    },
+  );
+
   app.get(
     '/api/system/overview',
     requireOwnerAuth('governance:read'),
@@ -1790,12 +2438,27 @@ export function createControlPlaneApp(
       }
 
       const existingApr = orchestrator.getApprovalService().getApproval(approvalId);
+      const expectedVersion = parseIfMatchVersion(req.header('If-Match'));
+      if (
+        existingApr &&
+        expectedVersion !== null &&
+        expectedVersion !== existingApr.version
+      ) {
+        res.status(409).json({
+          ok: false,
+          code: 'VERSION_CONFLICT',
+          error: `Approval version ${existingApr.version} does not match expected version ${expectedVersion}.`,
+        });
+        return;
+      }
       if (existingApr && existingApr.task_id.startsWith('dtask_')) {
         const delegationRes = delegationEngine.decideDelegationApproval({
           approval_id: approvalId,
           decision,
           reviewer: req.tejauraSession!.toTrustedReviewerContext(),
           reason,
+          decision_reason: reason,
+          expected_version: expectedVersion ?? undefined,
           correlation_id: req.tejauraCorrelationId ?? 'corr_approval_decide',
         });
         if (!delegationRes.ok) {
@@ -1816,6 +2479,8 @@ export function createControlPlaneApp(
           decision,
           reviewer: req.tejauraSession!.toTrustedReviewerContext(),
           reason,
+          decision_reason: reason,
+          expected_version: expectedVersion ?? undefined,
           correlation_id: req.tejauraCorrelationId ?? 'corr_approval_decide',
         });
         if (!projRes.ok) {
@@ -1840,6 +2505,8 @@ export function createControlPlaneApp(
         decision,
         reviewer: req.tejauraSession!.toTrustedReviewerContext(),
         reason,
+        decision_reason: reason,
+        expected_version: expectedVersion ?? undefined,
         correlation_id: req.tejauraCorrelationId ?? 'corr_approval_decide',
       });
 
@@ -1848,13 +2515,20 @@ export function createControlPlaneApp(
           result.code === 'APPROVAL_NOT_FOUND'
             ? 404
             : result.code === 'APPROVAL_ALREADY_DECIDED' ||
-                result.code === 'APPROVAL_EXPIRED'
+                result.code === 'APPROVAL_EXPIRED' ||
+                result.code === 'VERSION_CONFLICT'
               ? 409
               : 403;
         res.status(status).json(result);
         return;
       }
 
+      if (result.approval) {
+        res.setHeader(
+          'ETag',
+          formatEtag(result.approval.id, result.approval.version ?? 1),
+        );
+      }
       res.json(result);
     },
   );
@@ -1930,6 +2604,20 @@ export function createControlPlaneApp(
         res.status(400).json({ ok: false, code: 'INVALID_MODEL_UPDATE', error: 'Valid model ID and JSON body required.' });
         return;
       }
+      const currentModel = store.getManagedModel(modelId);
+      const expectedVersion = parseIfMatchVersion(req.header('If-Match'));
+      if (
+        currentModel &&
+        expectedVersion !== null &&
+        expectedVersion !== currentModel.version
+      ) {
+        res.status(409).json({
+          ok: false,
+          code: 'VERSION_CONFLICT',
+          error: `Model version ${currentModel.version} does not match expected version ${expectedVersion}.`,
+        });
+        return;
+      }
       const outcome = management.addOrUpdateModel(
         req.body,
         {
@@ -1942,6 +2630,7 @@ export function createControlPlaneApp(
         res.status(outcome.http_status).json({ ok: false, code: outcome.code, error: outcome.error });
         return;
       }
+      res.setHeader('ETag', formatEtag(outcome.data.model_id, outcome.data.version));
       res.json({ ok: true, model: outcome.data });
     },
   );
@@ -1953,6 +2642,20 @@ export function createControlPlaneApp(
       const modelId = sanitizeString(req.params.id, 2, 128);
       if (!modelId) {
         res.status(400).json({ ok: false, code: 'INVALID_MODEL_ID', error: 'Invalid model ID.' });
+        return;
+      }
+      const currentModel = store.getManagedModel(modelId);
+      const expectedVersion = parseIfMatchVersion(req.header('If-Match'));
+      if (
+        currentModel &&
+        expectedVersion !== null &&
+        expectedVersion !== currentModel.version
+      ) {
+        res.status(409).json({
+          ok: false,
+          code: 'VERSION_CONFLICT',
+          error: `Model version ${currentModel.version} does not match expected version ${expectedVersion}.`,
+        });
         return;
       }
       const outcome = management.deleteModel(modelId, {
@@ -1976,6 +2679,20 @@ export function createControlPlaneApp(
         res.status(400).json({ ok: false, code: 'INVALID_MODEL_TOGGLE', error: 'Model ID and boolean enabled flag required.' });
         return;
       }
+      const currentModel = store.getManagedModel(modelId);
+      const expectedVersion = parseIfMatchVersion(req.header('If-Match'));
+      if (
+        currentModel &&
+        expectedVersion !== null &&
+        expectedVersion !== currentModel.version
+      ) {
+        res.status(409).json({
+          ok: false,
+          code: 'VERSION_CONFLICT',
+          error: `Model version ${currentModel.version} does not match expected version ${expectedVersion}.`,
+        });
+        return;
+      }
       const outcome = management.toggleModel(modelId, req.body.enabled, {
         actor: req.tejauraSession!.toPolicyActor(),
         correlation_id: req.tejauraCorrelationId ?? 'corr_model_toggle',
@@ -1984,6 +2701,7 @@ export function createControlPlaneApp(
         res.status(outcome.http_status).json({ ok: false, code: outcome.code, error: outcome.error });
         return;
       }
+      res.setHeader('ETag', formatEtag(outcome.data.model_id, outcome.data.version));
       res.json({ ok: true, model: outcome.data });
     },
   );
@@ -1998,6 +2716,20 @@ export function createControlPlaneApp(
         res.status(400).json({ ok: false, code: 'INVALID_MODEL_ROLE', error: 'Model ID and role ("default" | "backup") required.' });
         return;
       }
+      const currentModel = store.getManagedModel(modelId);
+      const expectedVersion = parseIfMatchVersion(req.header('If-Match'));
+      if (
+        currentModel &&
+        expectedVersion !== null &&
+        expectedVersion !== currentModel.version
+      ) {
+        res.status(409).json({
+          ok: false,
+          code: 'VERSION_CONFLICT',
+          error: `Model version ${currentModel.version} does not match expected version ${expectedVersion}.`,
+        });
+        return;
+      }
       const outcome = management.setModelRole(modelId, role, {
         actor: req.tejauraSession!.toPolicyActor(),
         correlation_id: req.tejauraCorrelationId ?? 'corr_model_role',
@@ -2006,6 +2738,7 @@ export function createControlPlaneApp(
         res.status(outcome.http_status).json({ ok: false, code: outcome.code, error: outcome.error });
         return;
       }
+      res.setHeader('ETag', formatEtag(outcome.data.model_id, outcome.data.version));
       res.json({ ok: true, model: outcome.data });
     },
   );
@@ -2312,6 +3045,20 @@ export function createControlPlaneApp(
         res.status(400).json({ ok: false, code: 'INVALID_AGENT_UPDATE', error: 'Valid agent ID and JSON body required.' });
         return;
       }
+      const currentAgent = store.getManagedAgent(agentId);
+      const expectedVersion = parseIfMatchVersion(req.header('If-Match'));
+      if (
+        currentAgent &&
+        expectedVersion !== null &&
+        expectedVersion !== currentAgent.version
+      ) {
+        res.status(409).json({
+          ok: false,
+          code: 'VERSION_CONFLICT',
+          error: `Agent version ${currentAgent.version} does not match expected version ${expectedVersion}.`,
+        });
+        return;
+      }
       const outcome = management.createOrUpdateAgent(
         req.body,
         {
@@ -2324,6 +3071,7 @@ export function createControlPlaneApp(
         res.status(outcome.http_status).json({ ok: false, code: outcome.code, error: outcome.error });
         return;
       }
+      res.setHeader('ETag', formatEtag(outcome.data.id, outcome.data.version));
       res.json({ ok: true, agent: outcome.data });
     },
   );
@@ -2342,6 +3090,20 @@ export function createControlPlaneApp(
         return;
       }
       const enabled = typeof req.body.enabled === 'boolean' ? req.body.enabled : req.body.status === 'active';
+      const currentAgent = store.getManagedAgent(agentId);
+      const expectedVersion = parseIfMatchVersion(req.header('If-Match'));
+      if (
+        currentAgent &&
+        expectedVersion !== null &&
+        expectedVersion !== currentAgent.version
+      ) {
+        res.status(409).json({
+          ok: false,
+          code: 'VERSION_CONFLICT',
+          error: `Agent version ${currentAgent.version} does not match expected version ${expectedVersion}.`,
+        });
+        return;
+      }
       const outcome = management.setAgentStatus(
         agentId,
         req.body.status as Parameters<ManagementService['setAgentStatus']>[1],
@@ -2355,6 +3117,7 @@ export function createControlPlaneApp(
         res.status(outcome.http_status).json({ ok: false, code: outcome.code, error: outcome.error });
         return;
       }
+      res.setHeader('ETag', formatEtag(outcome.data.id, outcome.data.version));
       res.json({ ok: true, agent: outcome.data });
     },
   );
@@ -2575,6 +3338,20 @@ export function createControlPlaneApp(
         res.status(400).json({ ok: false, code: 'INVALID_PROJECT_UPDATE', error: 'Project ID and JSON body required.' });
         return;
       }
+      const currentProject = store.getManagedProject(projectId);
+      const expectedVersion = parseIfMatchVersion(req.header('If-Match'));
+      if (
+        currentProject &&
+        expectedVersion !== null &&
+        expectedVersion !== currentProject.version
+      ) {
+        res.status(409).json({
+          ok: false,
+          code: 'VERSION_CONFLICT',
+          error: `Project version ${currentProject.version} does not match expected version ${expectedVersion}.`,
+        });
+        return;
+      }
       const outcome = management.createOrUpdateProject(
         req.body,
         {
@@ -2587,6 +3364,7 @@ export function createControlPlaneApp(
         res.status(outcome.http_status).json({ ok: false, code: outcome.code, error: outcome.error });
         return;
       }
+      res.setHeader('ETag', formatEtag(outcome.data.project_id, outcome.data.version));
       res.json({ ok: true, project: outcome.data });
     },
   );
@@ -2601,6 +3379,20 @@ export function createControlPlaneApp(
         return;
       }
       const bodyObj = isPlainObject(req.body) ? req.body : {};
+      const currentProject = store.getManagedProject(projectId);
+      const expectedVersion = parseIfMatchVersion(req.header('If-Match'));
+      if (
+        currentProject &&
+        expectedVersion !== null &&
+        expectedVersion !== currentProject.version
+      ) {
+        res.status(409).json({
+          ok: false,
+          code: 'VERSION_CONFLICT',
+          error: `Project version ${currentProject.version} does not match expected version ${expectedVersion}.`,
+        });
+        return;
+      }
       const outcome = management.deployProject(
         projectId,
         {
@@ -2621,6 +3413,7 @@ export function createControlPlaneApp(
         res.status(outcome.http_status).json({ ok: false, code: outcome.code, error: outcome.error });
         return;
       }
+      res.setHeader('ETag', formatEtag(outcome.data.project.project_id, outcome.data.project.version));
       res.json({ ok: true, ...outcome.data });
     },
   );
@@ -2632,6 +3425,20 @@ export function createControlPlaneApp(
       const projectId = sanitizeString(req.params.id, 2, 128);
       if (!projectId) {
         res.status(400).json({ ok: false, code: 'INVALID_PROJECT_ID', error: 'Invalid project ID.' });
+        return;
+      }
+      const currentProject = store.getManagedProject(projectId);
+      const expectedVersion = parseIfMatchVersion(req.header('If-Match'));
+      if (
+        currentProject &&
+        expectedVersion !== null &&
+        expectedVersion !== currentProject.version
+      ) {
+        res.status(409).json({
+          ok: false,
+          code: 'VERSION_CONFLICT',
+          error: `Project version ${currentProject.version} does not match expected version ${expectedVersion}.`,
+        });
         return;
       }
       const outcome = management.deleteProject(projectId, {
@@ -3048,6 +3855,23 @@ export function createControlPlaneApp(
     },
   );
 
+  registerM2Routes({
+    app,
+    requireOwnerAuth,
+    missionCompiler,
+    ceoOrchestrator,
+    missionRuntime,
+    missionStore,
+    contextService,
+    toolSelector,
+    providerIntelligence,
+    getApproval: (approvalId) =>
+      orchestrator.getApprovalService().getApproval(approvalId),
+    auditLogger,
+    systemConfig,
+    clock,
+  });
+
   // Any unmatched /api route fails closed with JSON 404.
   app.use('/api', (_req: Request, res: Response) => {
     res.status(404).json({
@@ -3094,9 +3918,22 @@ export function createControlPlaneApp(
     sandboxAdapter: containerSandboxAdapter,
     modelWorker,
     management,
+    conversationStore,
+    conversationService,
+    missionStore,
+    contextService,
+    toolSelector,
+    missionCompiler,
+    ceoOrchestrator,
+    missionRuntime,
+    providerIntelligence,
     close: () => {
+      missionRuntime.stop();
       orchestrator.stopWorkerLoop();
       delegationStore.close();
+      conversationService.close();
+      if (ownsConversationStore) conversationStore.close();
+      missionStore.close();
       store.close();
     },
   };

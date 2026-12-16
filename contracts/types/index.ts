@@ -7,6 +7,7 @@ export type {
 export type { ToolCategory, ToolRiskLevel, Tool } from './tool.ts';
 export type {
   ApprovalStatus,
+  ApprovalSubjectType,
   ApprovalScope,
   Approval,
   ExecutionEnvironment,

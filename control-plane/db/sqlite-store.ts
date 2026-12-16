@@ -15,6 +15,13 @@ import type {
   AgentExecutionLogRecord,
   AgentExecutionRecoveryReport,
   AgentPermissionDecision,
+  ApiIdempotencyRecord,
+  ConversationGenerationJobRecord,
+  ConversationMessageRecord,
+  ConversationMessageStatus,
+  ConversationRecord,
+  ConversationStatus,
+  CreateMessageExchangeInput,
   CreateTaskPersistenceInput,
   DatabaseHealthStats,
   ExecutionAttemptRecord,
@@ -33,6 +40,7 @@ import type {
   ManagedProjectType,
   ManagedWorkerHealthStatus,
   ManagedWorkerRecord,
+  MessageStreamEventRecord,
   ModelInstallStatus,
   OrchestratedTaskRecord,
   OrchestrationStore,
@@ -153,6 +161,77 @@ interface RawScheduleRow {
   updated_at: string;
 }
 
+interface RawConversationRow {
+  conversation_id: string;
+  owner_id: string;
+  title: string;
+  project_id: string | null;
+  agent_id: string | null;
+  status: ConversationStatus;
+  deleted_at: string | null;
+  version: number;
+  created_at: string;
+  updated_at: string;
+  last_message_at: string | null;
+  message_count?: number;
+}
+
+interface RawConversationMessageRow {
+  message_id: string;
+  conversation_id: string;
+  owner_id: string;
+  role: ConversationMessageRecord['role'];
+  content: string;
+  status: ConversationMessageStatus;
+  model_id: string | null;
+  runtime_type: string | null;
+  fallback_used: number;
+  error_code: string | null;
+  error_message: string | null;
+  error_retryable: number | null;
+  client_message_id: string | null;
+  version: number;
+  created_at: string;
+  updated_at: string;
+}
+
+interface RawConversationGenerationJobRow {
+  job_id: string;
+  message_id: string;
+  conversation_id: string;
+  owner_id: string;
+  status: ConversationGenerationJobRecord['status'];
+  model_id: string | null;
+  runtime_type: string | null;
+  error_code: string | null;
+  error_message: string | null;
+  error_retryable: number | null;
+  cancel_requested: number;
+  started_at: string | null;
+  finished_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+interface RawMessageStreamEventRow {
+  event_id: number;
+  message_id: string;
+  event_type: string;
+  data_json: string;
+  created_at: string;
+}
+
+interface RawApiIdempotencyRow {
+  key_hash: string;
+  owner_id: string;
+  route: string;
+  request_hash: string;
+  response_status: number;
+  response_json: string;
+  created_at: string;
+  expires_at: string;
+}
+
 interface RawApprovalRow {
   id: string;
   task_id: string;
@@ -163,6 +242,10 @@ interface RawApprovalRow {
   reviewed_by: string | null;
   reviewed_at: string | null;
   reason: string;
+  decision_reason: string | null;
+  subject_type: ApprovalRecord['subject_type'];
+  subject_id: string;
+  version: number;
   scope_json: string;
   environment: ApprovalRecord['environment'];
   consumed_at: string | null;
@@ -244,6 +327,7 @@ interface RawManagedAgentRow {
   created_at: string;
   updated_at: string;
   schema_version: string;
+  version: number;
 }
 
 interface RawManagedModelRow {
@@ -277,6 +361,7 @@ interface RawManagedModelRow {
   last_error: string | null;
   created_at: string;
   updated_at: string;
+  version: number;
 }
 
 interface RawManagedWorkerRow {
@@ -298,6 +383,7 @@ interface RawManagedWorkerRow {
   last_error: string | null;
   created_at: string;
   updated_at: string;
+  version: number;
 }
 
 interface RawManagedProjectRow {
@@ -319,6 +405,7 @@ interface RawManagedProjectRow {
   created_by: string;
   created_at: string;
   updated_at: string;
+  version: number;
 }
 
 interface RawSystemConfigRow {
@@ -458,6 +545,107 @@ function hydrateScheduleRow(row: RawScheduleRow): ScheduleRecord {
   };
 }
 
+function hydrateConversationRow(row: RawConversationRow): ConversationRecord {
+  return {
+    conversation_id: row.conversation_id,
+    owner_id: row.owner_id,
+    title: row.title,
+    project_id: row.project_id,
+    agent_id: row.agent_id,
+    status: row.status,
+    deleted_at: row.deleted_at,
+    version: row.version,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+    last_message_at: row.last_message_at,
+    message_count: row.message_count ?? 0,
+  };
+}
+
+function hydrateConversationMessageRow(
+  row: RawConversationMessageRow,
+): ConversationMessageRecord {
+  return {
+    message_id: row.message_id,
+    conversation_id: row.conversation_id,
+    owner_id: row.owner_id,
+    role: row.role,
+    content: row.content,
+    status: row.status,
+    model_id: row.model_id,
+    runtime_type: row.runtime_type,
+    fallback_used: row.fallback_used === 1,
+    error_code: row.error_code,
+    error_message: row.error_message,
+    error_retryable:
+      row.error_retryable === null ? null : row.error_retryable === 1,
+    client_message_id: row.client_message_id,
+    version: row.version,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  };
+}
+
+function hydrateConversationGenerationJobRow(
+  row: RawConversationGenerationJobRow,
+): ConversationGenerationJobRecord {
+  return {
+    job_id: row.job_id,
+    message_id: row.message_id,
+    conversation_id: row.conversation_id,
+    owner_id: row.owner_id,
+    status: row.status,
+    model_id: row.model_id,
+    runtime_type: row.runtime_type,
+    error_code: row.error_code,
+    error_message: row.error_message,
+    error_retryable:
+      row.error_retryable === null ? null : row.error_retryable === 1,
+    cancel_requested: row.cancel_requested === 1,
+    started_at: row.started_at,
+    finished_at: row.finished_at,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  };
+}
+
+function hydrateMessageStreamEventRow(
+  row: RawMessageStreamEventRow,
+): MessageStreamEventRecord {
+  return {
+    event_id: row.event_id,
+    message_id: row.message_id,
+    event_type: row.event_type,
+    data: JSON.parse(row.data_json) as Record<string, unknown>,
+    created_at: row.created_at,
+  };
+}
+
+function hydrateApiIdempotencyRow(row: RawApiIdempotencyRow): ApiIdempotencyRecord {
+  return { ...row };
+}
+
+function encodeConversationCursor(updatedAt: string, conversationId: string): string {
+  return Buffer.from(JSON.stringify({ u: updatedAt, id: conversationId }), 'utf8').toString(
+    'base64url',
+  );
+}
+
+function decodeConversationCursor(
+  cursor: string,
+): { updatedAt: string; conversationId: string } | null {
+  try {
+    const parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as {
+      u?: unknown;
+      id?: unknown;
+    };
+    if (typeof parsed.u !== 'string' || typeof parsed.id !== 'string') return null;
+    return { updatedAt: parsed.u, conversationId: parsed.id };
+  } catch {
+    return null;
+  }
+}
+
 function hydrateApprovalRow(row: RawApprovalRow): ApprovalRecord {
   const record: ApprovalRecord = {
     id: row.id,
@@ -469,6 +657,10 @@ function hydrateApprovalRow(row: RawApprovalRow): ApprovalRecord {
     reviewed_by: row.reviewed_by,
     reviewed_at: row.reviewed_at,
     reason: row.reason,
+    decision_reason: row.decision_reason,
+    subject_type: row.subject_type,
+    subject_id: row.subject_id,
+    version: row.version,
     scope: JSON.parse(row.scope_json) as Approval['scope'],
     environment: row.environment,
     consumed_at: row.consumed_at,
@@ -569,6 +761,7 @@ function hydrateManagedAgentRow(row: RawManagedAgentRow): ManagedAgentRecord {
     created_at: row.created_at,
     updated_at: row.updated_at,
     schema_version: row.schema_version,
+    version: row.version,
   };
 }
 
@@ -606,6 +799,7 @@ function hydrateManagedModelRow(row: RawManagedModelRow): ManagedModelRecord {
     last_error: row.last_error,
     created_at: row.created_at,
     updated_at: row.updated_at,
+    version: row.version,
   };
 }
 
@@ -629,6 +823,7 @@ function hydrateManagedWorkerRow(row: RawManagedWorkerRow): ManagedWorkerRecord 
     last_error: row.last_error,
     created_at: row.created_at,
     updated_at: row.updated_at,
+    version: row.version,
   };
 }
 
@@ -652,6 +847,7 @@ function hydrateManagedProjectRow(row: RawManagedProjectRow): ManagedProjectReco
     created_by: row.created_by,
     created_at: row.created_at,
     updated_at: row.updated_at,
+    version: row.version,
   };
 }
 
@@ -755,6 +951,8 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
         managed_workers: countTable('managed_workers'),
         managed_projects: countTable('managed_projects'),
         system_backups: countTable('system_backups'),
+        conversations: countTable('conversations'),
+        messages: countTable('messages'),
       },
     };
   }
@@ -1560,14 +1758,19 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
       .prepare(
         `INSERT INTO approvals (
           id, task_id, action, requested_by, requested_at, status,
-          reviewed_by, reviewed_at, reason, scope_json, environment,
-          consumed_at, consumed_for_task_id, schema_version
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          reviewed_by, reviewed_at, reason, decision_reason, subject_type,
+          subject_id, version, scope_json, environment, consumed_at,
+          consumed_for_task_id, schema_version
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
           status = excluded.status,
           reviewed_by = excluded.reviewed_by,
           reviewed_at = excluded.reviewed_at,
           reason = excluded.reason,
+          decision_reason = excluded.decision_reason,
+          subject_type = excluded.subject_type,
+          subject_id = excluded.subject_id,
+          version = excluded.version,
           scope_json = excluded.scope_json,
           consumed_at = excluded.consumed_at,
           consumed_for_task_id = excluded.consumed_for_task_id`,
@@ -1582,6 +1785,10 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
         record.reviewed_by,
         record.reviewed_at,
         record.reason,
+        record.decision_reason,
+        record.subject_type,
+        record.subject_id,
+        record.version,
         JSON.stringify(record.scope),
         record.environment,
         record.consumed_at,
@@ -2075,8 +2282,9 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
           id, name, department, role, description, status, enabled,
           permitted_autonomy_level, allowed_tool_ids_json, preferred_model_ids_json,
           backup_model_ids_json, max_concurrent_jobs, timeout_ms, allowed_paths_json,
-          network_mode, last_health_status, created_by, created_at, updated_at, schema_version
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          network_mode, last_health_status, created_by, created_at, updated_at, schema_version,
+          version
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
           name = excluded.name,
           department = excluded.department,
@@ -2093,7 +2301,8 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
           allowed_paths_json = excluded.allowed_paths_json,
           network_mode = excluded.network_mode,
           last_health_status = excluded.last_health_status,
-          updated_at = excluded.updated_at`,
+          updated_at = excluded.updated_at,
+          version = managed_agents.version + 1`,
       )
       .run(
         record.id,
@@ -2116,6 +2325,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
         record.created_at,
         record.updated_at,
         record.schema_version,
+        record.version ?? 1,
       );
     return this.getManagedAgent(record.id)!;
   }
@@ -2180,8 +2390,9 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
           local_model_path, controlled_runtime_endpoint, runtime_type, compatibility_status,
           modality, capabilities_json, hardware_requirements_json, quantization, context_length,
           size_mb, format, install_status, verified_on_disk, is_default, is_backup, enabled,
-          availability, license_json, node_id, last_verified_at, last_error, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          availability, license_json, node_id, last_verified_at, last_error, created_at, updated_at,
+          version
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(model_id) DO UPDATE SET
           model_name = excluded.model_name,
           model_family = excluded.model_family,
@@ -2210,7 +2421,8 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
           node_id = excluded.node_id,
           last_verified_at = excluded.last_verified_at,
           last_error = excluded.last_error,
-          updated_at = excluded.updated_at`,
+          updated_at = excluded.updated_at,
+          version = managed_models.version + 1`,
       )
       .run(
         record.model_id,
@@ -2243,6 +2455,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
         record.last_error,
         record.created_at,
         record.updated_at,
+        record.version ?? 1,
       );
     return this.getManagedModel(record.model_id)!;
   }
@@ -2305,20 +2518,24 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
       }
       if (role === 'default') {
         this.db
-          .prepare('UPDATE managed_models SET is_default = 0 WHERE is_default = 1')
-          .run();
+          .prepare(
+            'UPDATE managed_models SET is_default = 0, version = version + 1, updated_at = ? WHERE is_default = 1',
+          )
+          .run(updatedAt);
         this.db
           .prepare(
-            'UPDATE managed_models SET is_default = 1, is_backup = 0, updated_at = ? WHERE model_id = ?',
+            'UPDATE managed_models SET is_default = 1, is_backup = 0, version = version + 1, updated_at = ? WHERE model_id = ?',
           )
           .run(updatedAt, modelId);
       } else {
         this.db
-          .prepare('UPDATE managed_models SET is_backup = 0 WHERE is_backup = 1')
-          .run();
+          .prepare(
+            'UPDATE managed_models SET is_backup = 0, version = version + 1, updated_at = ? WHERE is_backup = 1',
+          )
+          .run(updatedAt);
         this.db
           .prepare(
-            'UPDATE managed_models SET is_backup = 1, is_default = 0, updated_at = ? WHERE model_id = ?',
+            'UPDATE managed_models SET is_backup = 1, is_default = 0, version = version + 1, updated_at = ? WHERE model_id = ?',
           )
           .run(updatedAt, modelId);
       }
@@ -2346,8 +2563,8 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
           worker_id, name, runtime_type, node_id, base_url, requires_auth,
           auth_token_env_var, enabled, health_status, current_model_id,
           active_jobs, queue_length, latency_ms, discovered_models_json,
-          last_checked_at, last_error, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          last_checked_at, last_error, created_at, updated_at, version
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(worker_id) DO UPDATE SET
           name = excluded.name,
           runtime_type = excluded.runtime_type,
@@ -2364,7 +2581,8 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
           discovered_models_json = excluded.discovered_models_json,
           last_checked_at = excluded.last_checked_at,
           last_error = excluded.last_error,
-          updated_at = excluded.updated_at`,
+          updated_at = excluded.updated_at,
+          version = managed_workers.version + 1`,
       )
       .run(
         record.worker_id,
@@ -2385,6 +2603,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
         record.last_error,
         record.created_at,
         record.updated_at,
+        record.version ?? 1,
       );
     return this.getManagedWorker(record.worker_id)!;
   }
@@ -2432,8 +2651,9 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
           project_id, name, slug, project_type, description, domain_url,
           workspace_path, environment, deployment_status, health_status,
           assigned_agent_ids_json, recent_changes_json, recent_errors_json,
-          pending_approval_id, last_deployed_at, created_by, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          pending_approval_id, last_deployed_at, created_by, created_at, updated_at,
+          version
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(project_id) DO UPDATE SET
           name = excluded.name,
           slug = excluded.slug,
@@ -2449,7 +2669,8 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
           recent_errors_json = excluded.recent_errors_json,
           pending_approval_id = excluded.pending_approval_id,
           last_deployed_at = excluded.last_deployed_at,
-          updated_at = excluded.updated_at`,
+          updated_at = excluded.updated_at,
+          version = managed_projects.version + 1`,
       )
       .run(
         record.project_id,
@@ -2470,6 +2691,7 @@ export class SqliteOrchestrationStore implements OrchestrationStore {
         record.created_by,
         record.created_at,
         record.updated_at,
+        record.version ?? 1,
       );
     return this.getManagedProject(record.project_id)!;
   }

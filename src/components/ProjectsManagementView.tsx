@@ -36,6 +36,7 @@ export function ProjectsManagementView({
 
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingVersion, setEditingVersion] = useState<number | null>(null);
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [projectType, setProjectType] = useState<ManagedProjectType>('website');
@@ -71,6 +72,7 @@ export function ProjectsManagementView({
 
   function openCreateForm() {
     setEditingId(null);
+    setEditingVersion(null);
     setName('');
     setSlug('');
     setProjectType('website');
@@ -84,6 +86,7 @@ export function ProjectsManagementView({
 
   function openEditForm(project: ManagedProjectItem) {
     setEditingId(project.project_id);
+    setEditingVersion(project.version ?? null);
     setName(project.name);
     setSlug(project.slug);
     setProjectType(project.project_type);
@@ -118,7 +121,11 @@ export function ProjectsManagementView({
         assigned_agent_ids: selectedAgents,
       };
       if (editingId) {
-        const res = await controlPlaneApi.updateProject(editingId, payload);
+        const res = await controlPlaneApi.updateProject(
+          editingId,
+          payload,
+          editingVersion ?? undefined,
+        );
         setNotice(`Updated project "${res.project.name}".`);
       } else {
         const res = await controlPlaneApi.createProject(payload);
@@ -140,9 +147,11 @@ export function ProjectsManagementView({
     setError(null);
     setNotice(null);
     try {
-      const res = await controlPlaneApi.deployProject(project.project_id, {
-        target_environment: targetEnv,
-      });
+      const res = await controlPlaneApi.deployProject(
+        project.project_id,
+        { target_environment: targetEnv },
+        project.version,
+      );
       if (res.requires_approval && res.approval) {
         setNotice(
           `${targetEnv} deployment for "${res.project.name}" requires explicit owner approval (${res.approval.id}). Review & approve in Approval Inbox.`,
@@ -159,12 +168,12 @@ export function ProjectsManagementView({
     }
   }
 
-  async function handleDelete(projectId: string) {
+  async function handleDelete(projectId: string, version?: number) {
     setBusy(true);
     setError(null);
     setNotice(null);
     try {
-      await controlPlaneApi.deleteProject(projectId);
+      await controlPlaneApi.deleteProject(projectId, version);
       setNotice(`Deleted project "${projectId}".`);
       await loadProjects();
       if (onRefresh) await onRefresh();
@@ -515,7 +524,7 @@ export function ProjectsManagementView({
                       type="button"
                       disabled={busy}
                       aria-label={`Delete project ${project.name}`}
-                      onClick={() => void handleDelete(project.project_id)}
+                      onClick={() => void handleDelete(project.project_id, project.version)}
                       className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-rose-500/40 bg-rose-950/30 px-3 text-rose-200 hover:bg-rose-900/40 disabled:opacity-50"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />

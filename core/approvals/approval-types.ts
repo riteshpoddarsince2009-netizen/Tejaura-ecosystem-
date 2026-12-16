@@ -1,12 +1,17 @@
 import type {
   Approval,
   ApprovalScope,
+  ApprovalSubjectType,
   ExecutionEnvironment,
 } from '../../contracts/types/index.ts';
 import type { AuditLogger } from '../audit/index.ts';
 
 export interface ApprovalRecord extends Approval {
   environment: ExecutionEnvironment;
+  subject_type: ApprovalSubjectType;
+  subject_id: string;
+  version: number;
+  decision_reason: string | null;
   consumed_at: string | null;
   consumed_for_task_id: string | null;
 }
@@ -36,6 +41,8 @@ export interface CreateApprovalRequestInput {
   environment: ExecutionEnvironment;
   reason: string;
   scope: ApprovalScope;
+  subject_type?: ApprovalSubjectType;
+  subject_id?: string;
   correlation_id: string;
 }
 
@@ -44,6 +51,8 @@ export interface DecideApprovalInput {
   decision: 'approved' | 'rejected';
   reviewer: TrustedReviewerContext;
   reason: string;
+  decision_reason?: string;
+  expected_version?: number;
   correlation_id: string;
 }
 
