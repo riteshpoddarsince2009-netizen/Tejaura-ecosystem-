@@ -252,6 +252,8 @@ export class CeoOrchestrator {
     const context = {
       mission_id: mission.mission_id,
       mission_type: mission.mission_type,
+      mission_priority: mission.plan.priority,
+      mission_deadline_at: mission.plan.deadline_at,
       mission_plan: planSummary,
       mission_delegations: missionDelegations,
       context_snapshot: mission.context_snapshot,
@@ -268,6 +270,8 @@ export class CeoOrchestrator {
         objective: mission.objective,
         context,
         environment: mission.environment,
+        priority: mission.plan.priority,
+        deadline_at: mission.plan.deadline_at,
         idempotency_key: `mission:${mission.mission_id}:v${mission.version}`,
       },
       {

@@ -120,6 +120,8 @@ The runtime is a server-side tick loop. It does not depend on a browser tab.
 - Durable mission, step, event, checkpoint, schedule and context records in SQLite.
 - Bounded parallel workers (`maxConcurrentTasks`, default 4; runtime batch default 6).
 - Dependency-aware queueing. A task runs only when its dependencies are terminal.
+- Mission priority is mapped into the delegation queue (migration 9). The queue
+  claims higher-priority work first and uses deadline as a tie-breaker.
 - Per-task timeout, cancellation and bounded retry.
 - Recurring schedules with idempotent slot keys.
 - Reconciliation of delegation task state into mission steps.
@@ -133,6 +135,18 @@ task retry limit, then the mission becomes `failed` with a real error code, a
 checkpoint, and an `owner_action_required` report. The owner can compile a
 corrected recovery mission. There is no silent success and no fabricated step
 completion.
+
+### Fast execution
+
+- Parallel workers run independent tasks concurrently.
+- Context is retrieved once per mission and reused through the plan snapshot and
+  per-step context selections.
+- Mission and task idempotency keys prevent duplicate work on retries.
+- The runtime is asynchronous and does not block the HTTP request path.
+- Worker heartbeats, queue metrics, provider health and usage are persisted.
+- Priority and deadline ordering reduce latency for urgent owner work.
+- There is no cross-request model-response cache. Duplicate suppression is
+  idempotency-based, not a semantic cache.
 
 ## 5. Context and memory
 
@@ -189,6 +203,10 @@ Local inference supports fallback across local models and records per-model usag
   external integration ran.
 - Content publication never auto-publishes. Approval marks a package for manual
   release only.
+- QA records independent findings for engineering test evidence, security
+  verdicts, content deliverables, research evidence gaps, unauthorized research
+  collection, design specifications, accessibility, and acceptance criteria.
+  The creating agent is never the only reviewer.
 
 ## 8. Owner API
 
@@ -239,8 +257,8 @@ npm run bench:m2
 Results:
 
 - Typecheck: pass.
-- Full test suite: **165 tests, 165 pass, 0 fail, 0 skipped**.
-- M2 engine suite: **10 tests, 10 pass**, including:
+- Full test suite: **166 tests, 166 pass, 0 fail, 0 skipped**.
+- M2 engine suite: **11 tests, 11 pass**, including:
   - research mission with tools, dependencies, permissions, QA and idempotency;
   - clarification and linked correction;
   - context isolation, sensitivity and secret rejection;
@@ -251,7 +269,8 @@ Results:
   - **website improvement mission with design, real Docker sandbox engineering
     and QA**;
   - **failed engineering retry and corrected recovery mission**;
-  - pause, resume, cancellation and checkpoint recovery.
+  - pause, resume, cancellation and checkpoint recovery;
+  - mission-priority queue ordering.
 - M2 API suite: **5 tests, 5 pass**, including the SSE stream.
 - M2 provider suite: **3 tests, 3 pass**, including local fallback, owner
   provider registration, remote approval and unhealthy/unverified rejection.
@@ -261,12 +280,12 @@ Results:
 ```json
 {
   "missions": 30,
-  "compile": { "total_ms": 36, "average_ms": 1.2, "p50_ms": 0.91, "p95_ms": 2.03 },
+  "compile": { "total_ms": 38, "average_ms": 1.27, "p50_ms": 0.93, "p95_ms": 2.2 },
   "execution": {
-    "total_ms": 2960,
+    "total_ms": 3071,
     "ticks": 7,
-    "missions_per_second": 10.13,
-    "average_mission_ms": 99,
+    "missions_per_second": 9.77,
+    "average_mission_ms": 102,
     "completed": 30,
     "failed": 0,
     "steps": 90
@@ -298,9 +317,8 @@ container startup.
 3. Context retrieval is lexical scoring, not embeddings or a vector database.
 4. Automatic recovery retries the same task. It does not reassign a failed task to
    a different agent. The owner can compile a corrected mission.
-5. Priority and deadline are recorded in the mission plan and delegation
-   envelopes, but the delegation queue remains dependency-first and FIFO. A
-   deadline does not preempt running work.
+5. Mission priority is enforced when the delegation queue claims work. A deadline
+   orders tasks at the same priority but does not preempt running work.
 6. External providers are supported for chat/text after explicit owner approval.
    Tool calling, vision and structured-output capabilities are not claimed unless
    separately verified.
@@ -313,7 +331,43 @@ container startup.
    These are pre-existing platform limitations.
 11. No real GPU inference test was run in this environment.
 
-## 12. Owner review checklist
+## 12. Changed files
+
+Core:
+
+- `control-plane/missions/mission-types.ts`
+- `control-plane/missions/mission-compiler.ts`
+- `control-plane/missions/ceo-orchestrator.ts`
+- `control-plane/missions/mission-runtime.ts`
+- `control-plane/missions/mission-store.ts`
+- `control-plane/missions/sqlite-mission-store.ts`
+- `control-plane/context/context-service.ts`
+- `control-plane/context/context-types.ts`
+- `intelligence/providers/m2/provider-intelligence.ts`
+- `intelligence/providers/m2/provider-types.ts`
+- `agents/tool-selector.ts`
+- `agents/delegation-engine.ts`
+- `agents/delegation-store.ts`
+- `agents/delegation-types.ts`
+- `control-plane/db/migrations.ts` (migration 9 adds delegation priority/deadline)
+- `control-plane/server/m2-routes.ts`
+- `control-plane/server/create-control-plane-app.ts`
+
+Tests and measurement:
+
+- `control-plane/tests/m2-mission-engine.test.ts`
+- `control-plane/tests/m2-mission-api.test.ts`
+- `intelligence/tests/m2-provider-intelligence.test.ts`
+- `control-plane/tests/m1-migrations.test.ts`
+- `scripts/m2-benchmark.ts`
+
+Docs:
+
+- `docs/M2_INTELLIGENCE_ENGINE_REPORT.md`
+- `docs/M2_API_CONTRACTS.md`
+- `AGENTS.md`
+
+## 13. Owner review checklist
 
 - Confirm the mission lifecycle and approval boundaries.
 - Confirm the local-first provider policy and paid-host rejection.

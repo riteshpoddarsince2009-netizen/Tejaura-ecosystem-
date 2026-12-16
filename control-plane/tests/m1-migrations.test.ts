@@ -21,13 +21,13 @@ after(() => {
 });
 
 describe('M1 — persistence migrations and record versioning', () => {
-  it('applies migrations 1 through 8 and creates conversation and M2 tables', () => {
+  it('applies migrations 1 through 9 and creates conversation and M2 tables', () => {
     const dbPath = tempDbPath();
     const store = new SqliteOrchestrationStore({ dbPath });
     try {
       const applied = store.getAppliedMigrations();
       const versions = applied.map((entry) => entry.version);
-      assert.deepEqual(versions, [1, 2, 3, 4, 5, 6, 7, 8]);
+      assert.deepEqual(versions, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
       assert.ok(applied.some((entry) => entry.name.includes('conversations_and_messages')));
       assert.ok(applied.some((entry) => entry.name.includes('approval_subjects_and_versions')));
       assert.ok(applied.some((entry) => entry.name.includes('idempotency_and_artifacts')));

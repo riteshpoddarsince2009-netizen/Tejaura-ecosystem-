@@ -155,6 +155,11 @@ function jsonBlock(value: unknown): string {
   return JSON.stringify(value, null, 2);
 }
 
+function toQueuePriority(value: unknown): number {
+  const numeric = typeof value === 'number' && Number.isFinite(value) ? value : 0;
+  return Math.max(0, Math.min(100, Math.round(50 + numeric / 2)));
+}
+
 const AGENT_APPROVAL_ACTIONS: Readonly<Record<string, readonly string[]>> = {
   content_social: ['publish:public'],
 };
@@ -470,6 +475,8 @@ export class DelegationEngine {
       retry_count: 0,
       max_retries: ceo.max_retries,
       timeout_ms: ceo.timeout_ms,
+      priority: toQueuePriority(input.priority),
+      deadline_at: input.deadline_at ?? null,
       idempotency_key: input.idempotency_key ?? null,
       dependencies: [],
       child_task_ids: [],
@@ -1619,6 +1626,80 @@ export class DelegationEngine {
         recommendation: 'Remove the unauthorized publish action and require owner approval.',
       });
     }
+    if (content && !contentDeliverable) {
+      findings.push({
+        severity: 'medium',
+        code: 'CONTENT_DELIVERABLE_MISSING',
+        message: 'Content task completed without a reviewable deliverable.',
+        recommendation: 'Require a draft package before accepting content quality.',
+      });
+    }
+
+    const research = upstream.find((item) => item.agent_id === 'research');
+    const researchOutput = isPlainObject(research?.output) ? research.output : {};
+    const researchDeliverable = Array.isArray(researchOutput.deliverables)
+      ? researchOutput.deliverables.find((item) => isPlainObject(item))
+      : null;
+    let researchBrief: Record<string, unknown> | null = null;
+    if (
+      isPlainObject(researchDeliverable) &&
+      typeof researchDeliverable.content === 'string'
+    ) {
+      try {
+        const parsed = JSON.parse(researchDeliverable.content);
+        researchBrief = isPlainObject(parsed) ? parsed : null;
+      } catch {
+        researchBrief = null;
+      }
+    }
+    if (research) {
+      if (researchBrief?.external_collection_executed === true) {
+        findings.push({
+          severity: 'high',
+          code: 'UNAUTHORIZED_RESEARCH_COLLECTION',
+          message:
+            'Research output claims external collection was executed without an approved collection task.',
+          recommendation: 'Remove the claim or route collection through an owner-approved task.',
+        });
+      }
+      const sourceCount =
+        typeof researchBrief?.source_count === 'number' ? researchBrief.source_count : 0;
+      if (sourceCount === 0) {
+        findings.push({
+          severity: 'medium',
+          code: 'RESEARCH_EVIDENCE_GAP',
+          message:
+            'Research output has no supplied sources, so accuracy cannot be independently confirmed.',
+          recommendation: 'Provide source evidence or approve a bounded collection task.',
+        });
+      }
+    }
+
+    const design = upstream.find((item) => item.agent_id === 'design');
+    const designOutput = isPlainObject(design?.output) ? design.output : {};
+    const designDeliverable = Array.isArray(designOutput.deliverables)
+      ? designOutput.deliverables.find((item) => isPlainObject(item))
+      : null;
+    if (design) {
+      if (!designDeliverable) {
+        findings.push({
+          severity: 'medium',
+          code: 'DESIGN_SPECIFICATION_MISSING',
+          message: 'Design task completed without an implementation-ready specification.',
+          recommendation: 'Require a design specification before engineering handoff.',
+        });
+      } else if (
+        typeof designDeliverable.content === 'string' &&
+        !/accessib/i.test(designDeliverable.content)
+      ) {
+        findings.push({
+          severity: 'medium',
+          code: 'DESIGN_ACCESSIBILITY_GAP',
+          message: 'Design specification does not mention accessibility requirements.',
+          recommendation: 'Add accessibility requirements before engineering starts.',
+        });
+      }
+    }
     const securityFailed = securityOutput.verdict === 'fail';
     const publishClaim = contentPackage?.external_publish_executed === true;
     for (const criterion of requestedCriteria) {
@@ -2237,6 +2318,14 @@ export class DelegationEngine {
         retry_count: 0,
         max_retries: item.target.max_retries,
         timeout_ms: item.target.timeout_ms,
+        priority:
+          typeof item.request.input.priority === 'number'
+            ? toQueuePriority(item.request.input.priority)
+            : parent.priority,
+        deadline_at:
+          typeof item.request.input.deadline_at === 'string'
+            ? item.request.input.deadline_at
+            : parent.deadline_at,
         idempotency_key: `${parent.task_id}:${item.key}`,
         dependencies: item.dependencies.map((depKey) => idByKey.get(depKey)!),
         child_task_ids: [],
@@ -2593,6 +2682,8 @@ export class DelegationEngine {
       retry_count: 0,
       max_retries: ceo.max_retries,
       timeout_ms: ceo.timeout_ms,
+      priority: latestParent.priority,
+      deadline_at: latestParent.deadline_at,
       idempotency_key: `${latestParent.task_id}:consolidate`,
       dependencies: workChildren.map((child) => child.task_id),
       child_task_ids: [],

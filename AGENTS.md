@@ -215,12 +215,16 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
   sources only. There is no autonomous web collection.
 - Recovery retries the same task within its retry limit. There is no automatic
   reassignment to another agent; the owner can compile a corrected mission.
-- Priority and deadline are recorded in the plan and delegation envelope, but the
-  queue is dependency-first/FIFO and deadlines do not preempt running work.
-- Verification baseline: `npx tsc --noEmit` passes; `npm test` = 165 tests, 165
+- Mission priority is enforced in the delegation queue (migration 9 adds
+  `priority` and `deadline_at`). The queue claims higher priority first and uses
+  deadline as a tie-breaker. Deadlines do not preempt running work.
+- Verification baseline: `npx tsc --noEmit` passes; `npm test` = 166 tests, 166
   pass, 0 fail, 0 skipped with Docker available; `npm run build` passes.
 - Benchmark: `npm run bench:m2` (30 research missions) measured ~1.2ms average
-  compile, ~10 missions/second on the deterministic host path.
+  compile, ~9.8 missions/second on the deterministic host path.
+- QA now records independent domain findings for engineering test evidence,
+  security verdicts, content deliverables, research evidence gaps/unauthorized
+  collection, design specification/accessibility, and acceptance criteria.
 - M2 adds no UI. The APIs and SSE contract are ready for future UI work.
 
 ## Continuous Operations Architecture Notes

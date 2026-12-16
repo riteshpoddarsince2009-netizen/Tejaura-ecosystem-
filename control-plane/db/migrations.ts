@@ -964,6 +964,18 @@ export const STAGE3_MIGRATIONS: readonly SchemaMigration[] = [
         ON mission_schedules (enabled, next_run_at ASC);
     `,
   },
+  {
+    version: 9,
+    name: '009_delegation_queue_priority',
+    sql: `
+      ALTER TABLE delegation_tasks ADD COLUMN priority INTEGER NOT NULL DEFAULT 50
+        CHECK (priority >= 0 AND priority <= 100);
+      ALTER TABLE delegation_tasks ADD COLUMN deadline_at TEXT;
+
+      CREATE INDEX IF NOT EXISTS idx_delegation_tasks_priority_queue
+        ON delegation_tasks (status, priority DESC, deadline_at ASC, created_at ASC);
+    `,
+  },
 
 ];
 

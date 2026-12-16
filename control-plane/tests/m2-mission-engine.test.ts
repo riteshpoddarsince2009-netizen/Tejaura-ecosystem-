@@ -468,6 +468,12 @@ describe('M2 — mission compiler, context, orchestration and autonomous runtime
     assert.ok(detail.data.checkpoints.length > 0);
     assert.ok(detail.data.events.some((event) => event.event_type === 'mission.started'));
     assert.ok(detail.data.events.some((event) => event.event_type === 'mission.completed'));
+    const qaStep = detail.data.steps.find((step) => step.key === 'qa');
+    assert.ok(qaStep?.result);
+    const qaFindings = Array.isArray(qaStep.result.findings)
+      ? (qaStep.result.findings as Array<{ code: string }>)
+      : [];
+    assert.ok(qaFindings.some((finding) => finding.code === 'RESEARCH_EVIDENCE_GAP'));
     const auditEvents = h.auditStorage.getEvents();
     assert.ok(
       auditEvents.some(
@@ -589,6 +595,14 @@ describe('M2 — mission compiler, context, orchestration and autonomous runtime
     assert.equal(engineering!.input.priority, 7);
     assert.equal(engineering!.input.deadline_at, '2026-11-23T08:00:00.000Z');
     assert.equal(engineering!.input.test_command, 'node --test');
+    assert.equal(typeof engineering!.input.expected_output, 'string');
+    assert.deepEqual(engineering!.input.required_permissions, [
+      'fs:write:sandbox',
+      'fs:read:workspace',
+      'exec:run:sandbox',
+    ]);
+    assert.ok(Array.isArray(engineering!.input.selected_tools));
+    assert.equal(typeof engineering!.input.approval_checkpoint, 'boolean');
     assert.equal(
       (engineering!.input.files as Array<{ path: string }>)[0]?.path,
       'test/landing.test.js',
@@ -828,5 +842,46 @@ describe('M2 — mission compiler, context, orchestration and autonomous runtime
       assert.equal(detail.data.steps.every((step) => step.status === 'cancelled'), true);
       assert.ok(detail.data.checkpoints.some((checkpoint) => checkpoint.state.phase === 'cancelled'));
     }
+  });
+
+  it('orders the delegation queue by mission priority', async () => {
+    const h = makeHarness();
+    const high = h.delegationEngine.createObjective(
+      {
+        name: 'High priority',
+        objective: 'Research the urgent local AI market brief',
+        priority: 90,
+        idempotency_key: 'priority-high',
+      },
+      { actor: h.actor, correlation_id: 'corr_priority_high' },
+    );
+    const low = h.delegationEngine.createObjective(
+      {
+        name: 'Low priority',
+        objective: 'Research the routine local AI market brief',
+        priority: -80,
+        idempotency_key: 'priority-low',
+      },
+      { actor: h.actor, correlation_id: 'corr_priority_low' },
+    );
+    assert.equal(high.ok, true);
+    assert.equal(low.ok, true);
+    if (!high.ok || !low.ok) return;
+
+    const processed = await h.delegationEngine.processQueue(1);
+    assert.equal(processed.processed, 1);
+
+    const highTask = h.delegationEngine.listTasks({
+      projectId: high.data.project.project_id,
+      limit: 10,
+    })[0];
+    const lowTask = h.delegationEngine.listTasks({
+      projectId: low.data.project.project_id,
+      limit: 10,
+    })[0];
+    assert.equal(highTask.priority, 95);
+    assert.equal(lowTask.priority, 10);
+    assert.equal(highTask.status, 'COMPLETED');
+    assert.notEqual(lowTask.status, 'COMPLETED');
   });
 });
