@@ -384,6 +384,8 @@ export class TaskOrchestrator {
       decision: input.decision,
       reviewer: input.reviewer,
       reason: input.reason,
+      decision_reason: input.decision_reason,
+      expected_version: input.expected_version,
       correlation_id: input.correlation_id,
     });
 

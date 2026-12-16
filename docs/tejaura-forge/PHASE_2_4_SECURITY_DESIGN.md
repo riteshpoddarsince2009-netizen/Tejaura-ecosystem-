@@ -470,6 +470,10 @@ must enter the existing task/delegation path, pass policy, and run in the isolat
 ### 12.2 Required decisions
 
 - Encrypt backups before they leave the host, or store them only on encrypted volumes.
+- **M8 gate:** the prototype may use sample content. Real owner conversation content requires
+  either encrypted storage or an explicit owner-accepted risk decision recorded before the
+  conversation UI is used for business data. The current SQLite database, audit log, and
+  management snapshot remain plaintext.
 - Add an at-rest encryption strategy for project/conversation data before multi-owner or
   hosted deployment.
 - Keep the master key outside the repository and outside the web root.

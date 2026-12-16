@@ -204,7 +204,7 @@ Notes:
 - `fallback_used` is explicit; silent fallback is forbidden.
 - `message_action_refs` is a typed reference, not an execution request.
 
-### 2.3 Migration 6 — API idempotency and artifacts
+### 2.3 Migration 6 — API idempotency and artifacts (assigned to M2)
 
 ```sql
 CREATE TABLE IF NOT EXISTS api_idempotency_keys (
@@ -500,7 +500,8 @@ phase is incomplete.
 
 **Scope**
 
-- Migration 5.
+- Migration 5 (conversations, messages, stream events).
+- Migration 6 (API idempotency keys, artifacts, message attachments).
 - `GET/POST /api/v1/conversations`.
 - `GET/PATCH/DELETE /api/v1/conversations/:id`.
 - Rename, archive, soft delete, search, cursor pagination.
@@ -517,11 +518,19 @@ phase is incomplete.
 - Existing dashboard tests still pass.
 
 **Gate:** No assistant message can be created. A conversation is a container only.
+Migrations 5 and 6 must both be applied before any write route that requires an
+`Idempotency-Key` is enabled. Migration 6 is additive and can remain in place if the
+application rolls back; no rollback drops either table.
+
+**M8 gate:** the prototype may use sample content. Real owner content requires either
+encrypted conversation/message storage or a recorded owner-accepted plaintext-at-rest risk
+decision. This gate is not satisfied by the current plaintext SQLite schema.
 
 ### Phase 2.6 — Chat orchestration and streaming
 
 **Scope**
 
+- Consumes Migration 6; adds no new migration.
 - `POST /api/v1/conversations/:id/messages`.
 - `GET /api/v1/messages/:id/stream` SSE.
 - `POST /api/v1/messages/:id/stop`.
@@ -536,7 +545,10 @@ phase is incomplete.
 - No paid fallback.
 - Timeout, stop, reconnect, duplicate event IDs.
 - Audit routing and terminal outcome.
-- Persist final message only after terminal event.
+- Persist user message, pending assistant placeholder, and generation job before `202`.
+- `GET` stream attaches/replays only and never starts generation.
+- Conditional terminal update (`status IN ('pending','streaming')`) allows exactly one
+  terminal transition.
 - UI streaming/stopped/error/retry.
 
 **Gate:** A model failure produces an honest error; it never produces a fabricated answer.

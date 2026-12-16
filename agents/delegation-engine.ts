@@ -527,27 +527,35 @@ export class DelegationEngine {
   }
 
   async processQueue(limit = 10): Promise<DelegationExecutionSummary> {
+    const requested = Math.max(1, Math.min(50, limit));
     const processedTasks: DelegationTaskRecord[] = [];
-    let completed = 0;
-    let failed = 0;
-    let waiting = 0;
 
-    for (let i = 0; i < Math.max(1, Math.min(50, limit)); i += 1) {
-      if (this.store.countActiveTasks() >= this.maxConcurrentTasks) {
-        break;
+    while (processedTasks.length < requested) {
+      const batch: DelegationTaskRecord[] = [];
+      while (
+        batch.length < requested - processedTasks.length &&
+        this.store.countActiveTasks() < this.maxConcurrentTasks
+      ) {
+        const task = this.store.claimNextQueuedTask(this.clock().toISOString());
+        if (!task) break;
+        batch.push(task);
       }
-      const task = this.store.claimNextQueuedTask(this.clock().toISOString());
-      if (!task) {
-        break;
-      }
-      const result = await this.executeTask(task);
-      if (result) {
-        processedTasks.push(result);
-        if (result.status === 'COMPLETED') completed += 1;
-        if (result.status === 'FAILED') failed += 1;
-        if (result.status === 'WAITING_FOR_APPROVAL') waiting += 1;
-      }
+      if (batch.length === 0) break;
+      const processed = await Promise.all(
+        batch.map((task) => this.executeTask(task)),
+      );
+      const completedBatch = processed.filter(
+        (task): task is DelegationTaskRecord => task !== null,
+      );
+      processedTasks.push(...completedBatch);
+      if (completedBatch.length === 0) break;
     }
+
+    const completed = processedTasks.filter((task) => task.status === 'COMPLETED').length;
+    const failed = processedTasks.filter((task) => task.status === 'FAILED').length;
+    const waiting = processedTasks.filter(
+      (task) => task.status === 'WAITING_FOR_APPROVAL',
+    ).length;
 
     return {
       processed: processedTasks.length,
@@ -556,14 +564,6 @@ export class DelegationEngine {
       waiting_for_approval: waiting,
       tasks: processedTasks,
     };
-  }
-
-  async runTaskById(taskId: string): Promise<DelegationTaskRecord | null> {
-    const claimed = this.store.claimTask(taskId, this.clock().toISOString());
-    if (!claimed) {
-      return null;
-    }
-    return this.executeTask(claimed);
   }
 
   private async executeTask(task: DelegationTaskRecord): Promise<DelegationTaskRecord | null> {
@@ -865,6 +865,73 @@ export class DelegationEngine {
       wantsWeb || /seo|search|keyword|organic|traffic/.test(lower);
 
     const constraints = asStringArray(input.constraints);
+    const missionDelegations = Array.isArray(projectContext.mission_delegations)
+      ? projectContext.mission_delegations
+      : null;
+    if (missionDelegations && missionDelegations.length > 0) {
+      const delegations: DelegationRequest[] = [];
+      for (const raw of missionDelegations) {
+        if (!isPlainObject(raw)) {
+          return {
+            status: 'failed',
+            summary: 'Mission plan contained an invalid delegation envelope.',
+            deliverables: [],
+            model_assisted: false,
+            metadata: {
+              error_code: 'INVALID_MISSION_DELEGATION',
+              retryable: false,
+            },
+          };
+        }
+        const request = raw as unknown as DelegationRequest;
+        if (
+          typeof request.key !== 'string' ||
+          typeof request.target_agent_id !== 'string' ||
+          typeof request.action !== 'string' ||
+          !isPlainObject(request.input)
+        ) {
+          return {
+            status: 'failed',
+            summary: 'Mission plan delegation is missing key, target agent, action, or input.',
+            deliverables: [],
+            model_assisted: false,
+            metadata: {
+              error_code: 'INVALID_MISSION_DELEGATION',
+              retryable: false,
+            },
+          };
+        }
+        delegations.push({
+          key: request.key,
+          target_agent_id: request.target_agent_id,
+          title: asString(request.title, request.key),
+          description: asString(request.description, request.title ?? request.key),
+          action: request.action,
+          input: request.input,
+          depends_on_keys: asStringArray(request.depends_on_keys),
+        });
+      }
+      return {
+        status: 'completed',
+        summary: `CEO accepted the owner-reviewed mission plan with ${delegations.length} bounded department task(s).`,
+        deliverables: [
+          {
+            name: 'Mission execution plan',
+            kind: 'plan',
+            content: jsonBlock({
+              objective,
+              constraints,
+              delegation_keys: delegations.map((item) => item.key),
+              planning_mode: 'mission_compiler',
+            }),
+          },
+        ],
+        delegations,
+        model_assisted: false,
+        metadata: { planning_mode: 'mission_compiler', department: definition.department },
+      };
+    }
+
     const delegations: DelegationRequest[] = [];
     const baseInput = {
       project_id: task.project_id,
@@ -2557,6 +2624,8 @@ export class DelegationEngine {
     decision: 'approved' | 'rejected';
     reviewer: import('../core/approvals/index.ts').TrustedReviewerContext;
     reason: string;
+    decision_reason?: string;
+    expected_version?: number;
     correlation_id: string;
   }):
     | { ok: true; approval: ApprovalRecord; task: DelegationTaskRecord }
@@ -2566,6 +2635,8 @@ export class DelegationEngine {
       decision: input.decision,
       reviewer: input.reviewer,
       reason: input.reason,
+      decision_reason: input.decision_reason,
+      expected_version: input.expected_version,
       correlation_id: input.correlation_id,
     });
     if (!decision.ok) {

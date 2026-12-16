@@ -224,6 +224,11 @@ Behavior:
 Approval decisions are idempotent by state, not by key: a repeated decision on a terminal
 approval returns `409 APPROVAL_ALREADY_DECIDED` and never executes twice.
 
+Migration 6 creates `api_idempotency_keys`, `artifacts`, and `message_attachments`. It is
+assigned to **M2 — Conversation persistence** and must run before any route that requires
+`Idempotency-Key` is enabled. M1 closes this contract gap by assigning the migration; it does
+not start M2.
+
 ---
 
 ## 8. Authentication contract
@@ -472,9 +477,10 @@ Response `202`:
 }
 ```
 
-The server must persist the user message before returning `202`. If the model cannot be
-routed, the assistant message moves to `failed` with a structured error and the stream
-returns a terminal `message.error`.
+The server must persist the user message, the pending assistant placeholder, and the
+generation job before returning `202`. Generation starts from that committed job, never from
+the `GET` stream. If the model cannot be routed, the assistant message moves to `failed` with
+a structured error and the stream returns a terminal `message.error`.
 
 ### 9.8 List messages
 
@@ -1271,7 +1277,8 @@ and a separate token path, not an owner cookie.
 - A disconnected client may reconnect with `Last-Event-ID`.
 - Event IDs are monotonic per message.
 - The server must not include raw model provider headers, tokens, or stack traces.
-- The stream is read-only; all mutations use the POST endpoints.
+- The stream is read-only. It attaches or replays existing events and never creates a job,
+  starts inference, or mutates the message. All mutations use the POST endpoints.
 
 ---
 

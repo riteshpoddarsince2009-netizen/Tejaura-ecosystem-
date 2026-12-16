@@ -67,6 +67,7 @@ engine, a project evidence ledger, or multi-owner isolation.
 | 8 | [08_SECURITY_AND_APPROVAL_MATRIX.md](08_SECURITY_AND_APPROVAL_MATRIX.md) | Which actions are automatic, restricted, or owner-approved? |
 | 9 | [09_CORE_PHASED_IMPLEMENTATION_ROADMAP.md](09_CORE_PHASED_IMPLEMENTATION_ROADMAP.md) | In what order is this built, with what tests and gates? |
 | 10 | [10_PHASE_2_4_AUDIT_REMEDIATION_PLAN.md](10_PHASE_2_4_AUDIT_REMEDIATION_PLAN.md) | Exactly how are H1–H6 fixed and proven? |
+| 11 | [11_M2_CAPABILITY_ACQUISITION_ROADMAP.md](11_M2_CAPABILITY_ACQUISITION_ROADMAP.md) | Which open-source agents and tools should M2 acquire, in what order, and under what controls? |
 
 The deeper target specification remains in the parent set:
 [`../MASTER_ARCHITECTURE.md`](../MASTER_ARCHITECTURE.md),
@@ -103,9 +104,9 @@ The Phase 2.4 design and its audit are in
 8. **Specialised agents.** Only after the core can persist, authorize, execute, and audit
    their work.
 
-The first proposed milestone is **M1 — Phase 2.4 remediation and contract freeze**. It is
-defined in the roadmap and remediation plan and requires explicit owner approval before
-implementation.
+The first milestone is **M1 — Phase 2.4 remediation and contract freeze**. The M1
+implementation and evidence are recorded in the remediation plan; the owner must review and
+approve them before M2 starts. M2 acquisition planning is in the capability roadmap.
 
 ---
 

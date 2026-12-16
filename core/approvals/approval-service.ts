@@ -12,6 +12,15 @@ import type {
   DecideApprovalInput,
   VerifyAndConsumeApprovalInput,
 } from './approval-types.ts';
+import type { ApprovalSubjectType } from '../../contracts/types/index.ts';
+
+function deriveSubjectType(taskId: string): ApprovalSubjectType {
+  if (taskId.startsWith('proj_')) return 'project';
+  if (taskId.startsWith('dtask_')) return 'delegation_task';
+  if (taskId.startsWith('system:management_control_plane:runtime:')) return 'worker';
+  if (taskId.startsWith('conv_')) return 'conversation';
+  return 'task';
+}
 
 function cloneRecord(record: ApprovalRecord): ApprovalRecord {
   return {
@@ -135,6 +144,10 @@ export class ApprovalService {
       reviewed_by: null,
       reviewed_at: null,
       reason: input.reason,
+      decision_reason: null,
+      subject_type: input.subject_type ?? deriveSubjectType(input.task_id),
+      subject_id: input.subject_id ?? input.task_id,
+      version: 1,
       scope: {
         resources: [...input.scope.resources],
         permissions: [...input.scope.permissions],
@@ -200,6 +213,24 @@ export class ApprovalService {
         ok: false,
         code: 'INVALID_STATE_TRANSITION',
         error: `Decision must be "approved" or "rejected", got "${String(input.decision)}".`,
+      };
+    }
+
+    if (
+      input.expected_version !== undefined &&
+      input.expected_version !== existing.version
+    ) {
+      this.auditFailure(
+        input.reviewer?.actor_id || 'unknown_reviewer',
+        existing.id,
+        existing.action,
+        'VERSION_CONFLICT',
+        input.correlation_id,
+      );
+      return {
+        ok: false,
+        code: 'VERSION_CONFLICT',
+        error: `Approval version ${existing.version} does not match expected version ${input.expected_version}.`,
       };
     }
 
@@ -302,6 +333,7 @@ export class ApprovalService {
         const expiredRecord: ApprovalRecord = {
           ...existing,
           status: 'expired',
+          version: existing.version + 1,
         };
         this.store.save(expiredRecord);
         this.auditFailure(
@@ -319,12 +351,15 @@ export class ApprovalService {
       }
     }
 
+    const decisionReason = (input.decision_reason ?? input.reason).trim();
     const updated: ApprovalRecord = {
       ...existing,
       status: input.decision,
       reviewed_by: input.reviewer.actor_id,
       reviewed_at: now.toISOString(),
-      reason: input.reason,
+      reason: existing.reason,
+      decision_reason: decisionReason,
+      version: existing.version + 1,
     };
 
     const contractCheck = validateApproval(toContractApproval(updated));
@@ -348,6 +383,10 @@ export class ApprovalService {
           decision: updated.status,
           auth_source: input.reviewer.auth_source,
           environment: updated.environment,
+          subject_type: updated.subject_type,
+          subject_id: updated.subject_id,
+          decision_reason: updated.decision_reason,
+          request_reason_preserved: true,
         },
       });
 
@@ -388,6 +427,7 @@ export class ApprovalService {
     const expired: ApprovalRecord = {
       ...existing,
       status: 'expired',
+      version: existing.version + 1,
     };
 
     if (this.auditLogger) {
@@ -536,6 +576,7 @@ export class ApprovalService {
           ...existing,
           consumed_at: now.toISOString(),
           consumed_for_task_id: input.task_id,
+          version: existing.version + 1,
         }
       : existing;
 

@@ -220,6 +220,10 @@ export interface ApprovalItem {
   reviewed_by: string | null;
   reviewed_at: string | null;
   reason: string;
+  decision_reason?: string | null;
+  subject_type?: 'task' | 'project' | 'delegation_task' | 'worker' | 'conversation';
+  subject_id?: string;
+  version?: number;
   scope: {
     resources: string[];
     permissions: string[];
@@ -269,6 +273,7 @@ export interface ModelInventoryItem {
     code: string;
     reason: string;
   };
+  version?: number;
 }
 
 export interface ComputeNodeItem {
@@ -367,6 +372,7 @@ export interface ManagedAgentItem {
   created_at: string;
   updated_at: string;
   schema_version: string;
+  version?: number;
 }
 
 export interface AgentExecutionJobItem {
@@ -454,6 +460,58 @@ export interface ManagedProjectItem {
   created_by: string;
   created_at: string;
   updated_at: string;
+  version?: number;
+}
+
+export type ConversationStatus = 'active' | 'archived';
+export type ConversationMessageStatus =
+  | 'pending'
+  | 'sent'
+  | 'streaming'
+  | 'complete'
+  | 'failed'
+  | 'stopped';
+
+export interface ConversationItem {
+  conversation_id: string;
+  owner_id: string;
+  title: string;
+  project_id: string | null;
+  agent_id: string | null;
+  status: ConversationStatus;
+  deleted_at: string | null;
+  version: number;
+  created_at: string;
+  updated_at: string;
+  last_message_at: string | null;
+  message_count: number;
+}
+
+export interface ConversationMessageItem {
+  message_id: string;
+  conversation_id: string;
+  owner_id: string;
+  role: 'user' | 'assistant' | 'system' | 'tool';
+  content: string;
+  status: ConversationMessageStatus;
+  model_id: string | null;
+  runtime_type: string | null;
+  fallback_used: boolean;
+  error_code: string | null;
+  error_message: string | null;
+  error_retryable: boolean | null;
+  client_message_id: string | null;
+  version: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ConversationStreamEvent {
+  event_id: number;
+  message_id: string;
+  event_type: string;
+  data: Record<string, unknown>;
+  created_at: string;
 }
 
 export interface SystemConfigSettings {

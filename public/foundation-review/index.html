@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TEJAURA Foundation — Phase A Audit</title>
+    <meta
+      name="description"
+      content="Phase A audit and dependency map for the TEJAURA autonomous intelligence and execution foundation."
+    />
+    <style>
+      :root {
+        --paper: #f2ede3;
+        --paper-raised: #fbf8f1;
+        --ink: #1f1d19;
+        --muted: #6e675c;
+        --line: rgba(31, 29, 25, 0.14);
+        --ember: #a8431f;
+        --ember-soft: rgba(168, 67, 31, 0.1);
+        --verdigris: #1e6558;
+        --verdigris-soft: rgba(30, 101, 88, 0.1);
+        --warn: #8a5a12;
+        --warn-soft: rgba(138, 90, 18, 0.11);
+        --shadow: 0 18px 50px rgba(31, 29, 25, 0.08);
+        --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+        --sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        background:
+          radial-gradient(circle at 12% 0%, rgba(168, 67, 31, 0.08), transparent 30rem),
+          radial-gradient(circle at 88% 12%, rgba(30, 101, 88, 0.07), transparent 28rem),
+          var(--paper);
+        color: var(--ink);
+        font-family: var(--sans);
+        line-height: 1.55;
+      }
+
+      a { color: var(--ember); text-underline-offset: 0.18em; }
+      a:hover { color: var(--ink); }
+
+      .page {
+        width: min(1180px, calc(100% - 40px));
+        margin: 0 auto;
+        padding: 36px 0 72px;
+      }
+
+      .masthead {
+        border: 1px solid var(--line);
+        background: color-mix(in srgb, var(--paper-raised) 86%, transparent);
+        box-shadow: var(--shadow);
+        padding: clamp(24px, 5vw, 54px);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .masthead::after {
+        content: "";
+        position: absolute;
+        width: 220px;
+        height: 220px;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        right: -70px;
+        top: -80px;
+        pointer-events: none;
+      }
+
+      .kicker {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 18px;
+        align-items: center;
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .status {
+        color: var(--verdigris);
+        border: 1px solid color-mix(in srgb, var(--verdigris) 35%, transparent);
+        background: var(--verdigris-soft);
+        padding: 4px 9px;
+      }
+
+      h1 {
+        font-family: var(--serif);
+        font-weight: 400;
+        font-size: clamp(42px, 7vw, 78px);
+        line-height: 0.96;
+        letter-spacing: -0.03em;
+        margin: 28px 0 18px;
+        max-width: 13ch;
+      }
+
+      .lede {
+        max-width: 70ch;
+        font-size: clamp(15px, 1.6vw, 18px);
+        color: var(--muted);
+        margin: 0;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 28px;
+      }
+
+      .button {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 16px;
+        border: 1px solid var(--ink);
+        color: var(--paper-raised);
+        background: var(--ink);
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+      }
+
+      .button.secondary {
+        background: transparent;
+        color: var(--ink);
+        border-color: var(--line);
+      }
+
+      .button:hover { color: inherit; opacity: 0.88; }
+
+      .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 1px;
+        background: var(--line);
+        border: 1px solid var(--line);
+        margin-top: 22px;
+      }
+
+      .metric {
+        background: var(--paper-raised);
+        padding: 20px 18px;
+        min-height: 112px;
+      }
+
+      .metric strong {
+        display: block;
+        font-family: var(--serif);
+        font-weight: 400;
+        font-size: 36px;
+        line-height: 1;
+      }
+
+      .metric span {
+        display: block;
+        margin-top: 10px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.35;
+      }
+
+      .metric.alert strong { color: var(--ember); }
+
+      section { margin-top: 42px; }
+
+      h2 {
+        font-family: var(--serif);
+        font-weight: 400;
+        font-size: clamp(28px, 3.5vw, 42px);
+        letter-spacing: -0.02em;
+        margin: 0 0 16px;
+      }
+
+      .two-col {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+      }
+
+      .panel {
+        background: var(--paper-raised);
+        border: 1px solid var(--line);
+        padding: 24px;
+      }
+
+      .panel h3 {
+        margin: 0 0 14px;
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      ul.clean {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      ul.clean li {
+        padding: 9px 0;
+        border-top: 1px solid var(--line);
+        font-size: 14px;
+      }
+
+      ul.clean li:first-child { border-top: 0; padding-top: 0; }
+
+      .tag {
+        display: inline-block;
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 2px 6px;
+        margin-right: 7px;
+        vertical-align: 1px;
+      }
+
+      .tag.open { color: var(--ember); background: var(--ember-soft); }
+      .tag.partial { color: var(--warn); background: var(--warn-soft); }
+      .tag.missing { color: var(--ember); background: var(--ember-soft); }
+      .tag.verified { color: var(--verdigris); background: var(--verdigris-soft); }
+
+      .table-wrap { overflow-x: auto; border: 1px solid var(--line); background: var(--paper-raised); }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 760px;
+        font-size: 13px;
+      }
+
+      th, td {
+        text-align: left;
+        vertical-align: top;
+        padding: 13px 14px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      th {
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-weight: 500;
+      }
+
+      tr:last-child td { border-bottom: 0; }
+
+      code {
+        font-family: var(--mono);
+        font-size: 0.92em;
+        background: rgba(31, 29, 25, 0.06);
+        padding: 1px 5px;
+      }
+
+      .flow {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        font-family: var(--mono);
+        font-size: 12px;
+        letter-spacing: 0.03em;
+      }
+
+      .flow span {
+        border: 1px solid var(--line);
+        background: var(--paper-raised);
+        padding: 10px 12px;
+      }
+
+      .flow b { color: var(--ember); font-weight: 400; }
+
+      .decision-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1px;
+        background: var(--line);
+        border: 1px solid var(--line);
+      }
+
+      .decision-list div {
+        background: var(--paper-raised);
+        padding: 18px;
+        font-size: 14px;
+      }
+
+      .decision-list strong {
+        display: block;
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--ember);
+        margin-bottom: 6px;
+      }
+
+      .callout {
+        border-left: 3px solid var(--ember);
+        background: var(--ember-soft);
+        padding: 18px 20px;
+        font-size: 14px;
+      }
+
+      footer {
+        margin-top: 48px;
+        padding-top: 18px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 12px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 24px;
+        justify-content: space-between;
+      }
+
+      @media (max-width: 920px) {
+        .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .two-col, .decision-list { grid-template-columns: 1fr; }
+      }
+
+      @media (max-width: 700px) {
+        .table-wrap { overflow: visible; border: 0; background: transparent; }
+        .table-wrap table, .table-wrap thead, .table-wrap tbody, .table-wrap tr, .table-wrap th, .table-wrap td { display: block; min-width: 0; }
+        .table-wrap thead { display: none; }
+        .table-wrap tr {
+          border: 1px solid var(--line);
+          background: var(--paper-raised);
+          margin-bottom: 12px;
+          padding: 6px 0;
+        }
+        .table-wrap td { border: 0; padding: 10px 14px; }
+        .table-wrap td::before {
+          display: block;
+          font-family: var(--mono);
+          font-size: 9px;
+          letter-spacing: 0.1em;
+          text-transform: uppercase;
+          color: var(--muted);
+          margin-bottom: 4px;
+        }
+        .table-wrap td:nth-child(1)::before { content: "ID"; }
+        .table-wrap td:nth-child(2)::before { content: "Finding"; }
+        .table-wrap td:nth-child(3)::before { content: "Current reality"; }
+        .table-wrap td:nth-child(4)::before { content: "Gate"; }
+      }
+
+      @media (max-width: 560px) {
+        .page { width: min(100% - 24px, 1180px); padding-top: 18px; }
+        .summary-grid { grid-template-columns: 1fr 1fr; }
+        .metric { min-height: 96px; padding: 16px 14px; }
+        .metric strong { font-size: 30px; }
+        .metric.alert { grid-column: span 2; }
+        h1 { font-size: 42px; }
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #171612;
+          --paper-raised: #201e19;
+          --ink: #f2ede3;
+          --muted: #b9b0a2;
+          --line: rgba(242, 237, 227, 0.14);
+          --ember: #e0784e;
+          --ember-soft: rgba(224, 120, 78, 0.12);
+          --verdigris: #75c3ad;
+          --verdigris-soft: rgba(117, 195, 173, 0.1);
+          --warn: #e0b46a;
+          --warn-soft: rgba(224, 180, 106, 0.12);
+          --shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+        }
+        .button { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+        .button.secondary { background: transparent; color: var(--ink); border-color: var(--line); }
+        code { background: rgba(242, 237, 227, 0.08); }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="masthead">
+        <div class="kicker">
+          <span>TEJAURA / FOUNDATION PROGRAMME</span>
+          <span class="status">Phase A · Audit complete</span>
+          <span>Branch · control-panel-prototype</span>
+        </div>
+        <h1>Build the core before the product UI.</h1>
+        <p class="lede">
+          Phase A inspected the repository, the existing governance and execution kernel, the
+          local prototypes, PR #5, the unresolved H1–H6 findings, and the dependency order for
+          Phases B–H. This page is a review artifact, not a product UI redesign.
+        </p>
+        <div class="actions">
+          <a class="button" href="/">Open control plane</a>
+          <a class="button secondary" href="/forge-app.html">Open Forge prototype</a>
+          <a class="button secondary" href="/ui-review/">Open UI review gallery</a>
+        </div>
+      </header>
+
+      <section class="summary-grid" aria-label="Baseline summary">
+        <div class="metric"><strong>38</strong><span>Closed policy actions across L0–L4</span></div>
+        <div class="metric"><strong>10</strong><span>Deterministic department agents</span></div>
+        <div class="metric"><strong>130</strong><span>Unit tests; 122 pass, 8 skipped</span></div>
+        <div class="metric"><strong>107</strong><span>Playwright tests passing</span></div>
+        <div class="metric alert"><strong>1</strong><span>Critical dependency advisory to fix</span></div>
+      </section>
+
+      <section class="two-col" aria-label="What exists and what is missing">
+        <div class="panel">
+          <h3>What is genuinely real</h3>
+          <ul class="clean">
+            <li><span class="tag verified">Verified</span>Owner auth, sessions, MFA/passkey modules, recovery, rate limiting</li>
+            <li><span class="tag verified">Verified</span>Default-deny RBAC, approvals, audit, AES-256-GCM Secret Vault</li>
+            <li><span class="tag verified">Verified</span>SQLite orchestrator with leases, retries, cancellation, recovery</li>
+            <li><span class="tag verified">Verified</span>Delegation DAG, watchdog, consolidation, owner approval routing</li>
+            <li><span class="tag verified">Verified</span>Docker sandbox controls; network disabled; non-root; read-only</li>
+            <li><span class="tag verified">Verified</span>Local model router and AirLLM worker protocol</li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3>What is not built yet</h3>
+          <ul class="clean">
+            <li><span class="tag missing">Missing</span>Mission Compiler, general CEO orchestration, context/memory manager</li>
+            <li><span class="tag missing">Missing</span>Durable outbox, checkpoints, separate worker service, event triggers</li>
+            <li><span class="tag missing">Missing</span>Agent/tool/capability registry and safe acquisition pipeline</li>
+            <li><span class="tag missing">Missing</span>Emergency stop, budget authority, artifact store, browser worker</li>
+            <li><span class="tag missing">Missing</span>Self-improvement experiments, benchmarks, independent review, rollback</li>
+            <li><span class="tag missing">Missing</span>Real live construction, business operations runtime, external connectors</li>
+          </ul>
+        </div>
+      </section>
+
+      <section aria-labelledby="h1h6">
+        <h2 id="h1h6">H1–H6 remain open</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Finding</th>
+                <th>Current reality</th>
+                <th>Gate</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>H1</strong></td>
+                <td>GET stream starts inference but is described as read-only.</td>
+                <td>No conversation/message routes exist; defect is in the planned Phase 2.4 contract.</td>
+                <td><span class="tag open">Open</span>POST starts work; GET only attaches/replays.</td>
+              </tr>
+              <tr>
+                <td><strong>H2</strong></td>
+                <td>Assistant-message persistence contradicts the pending placeholder.</td>
+                <td>No conversation/message persistence exists.</td>
+                <td><span class="tag open">Open</span>One durable lifecycle; exactly one terminal transition.</td>
+              </tr>
+              <tr>
+                <td><strong>H3</strong></td>
+                <td>Version, subject type, and subject ID are not wired into records or SQL.</td>
+                <td>Approvals have no version/subject; migration 7 is design only.</td>
+                <td><span class="tag open">Open</span>Persist/hydrate; stale If-Match returns 409.</td>
+              </tr>
+              <tr>
+                <td><strong>H4</strong></td>
+                <td>Decision reason has no storage; request reason is overwritten.</td>
+                <td>Approvals table has one reason column.</td>
+                <td><span class="tag open">Open</span>Store request and decision reasons independently.</td>
+              </tr>
+              <tr>
+                <td><strong>H5</strong></td>
+                <td>Client cannot send If-Match / Idempotency-Key or read ETag.</td>
+                <td>Client accepts only method and body; headers are discarded.</td>
+                <td><span class="tag open">Open</span>Header round-trip and conflict tests.</td>
+              </tr>
+              <tr>
+                <td><strong>H6</strong></td>
+                <td>Migration 6 is orphaned from the rollout.</td>
+                <td>Current migrations stop at 4; migration 6 is design only.</td>
+                <td><span class="tag open">Open</span>Assign to M2 before message send.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="order">
+        <h2 id="order">Dependency order</h2>
+        <div class="flow" aria-label="Phase dependency order">
+          <span>A · Audit</span><b>→</b>
+          <span>Governance fixes</span><b>→</b>
+          <span>B · Runtime</span><b>→</b>
+          <span>C · Intelligence</span><b>→</b>
+          <span>D · Capabilities</span><b>→</b>
+          <span>E / F · Improve + Construct</span><b>→</b>
+          <span>G · Operations</span><b>→</b>
+          <span>H · Integrations</span>
+        </div>
+        <p class="callout" style="margin-top: 16px">
+          B must come first. Mission compilation and CEO orchestration need durable task state,
+          checkpoints, event publication, cancellation, and an owner-only stop path. C defines
+          required capabilities. D makes them verifiable. E, F, and G consume D. H is incremental.
+        </p>
+      </section>
+
+      <section aria-labelledby="gates">
+        <h2 id="gates">Phase B entry gates</h2>
+        <div class="two-col">
+          <div class="panel">
+            <h3>Must be accepted</h3>
+            <ul class="clean">
+              <li>Phase A map accepted by the owner.</li>
+              <li>H1–H6 sequencing approved; H6 assigned to M2.</li>
+              <li>Runtime topology chosen: SQLite with outbox or PostgreSQL.</li>
+              <li>Package manager chosen; critical advisory fixed or risk-accepted.</li>
+              <li>Docker verification host and GPU acceptance test scheduled.</li>
+            </ul>
+          </div>
+          <div class="panel">
+            <h3>Must stay true</h3>
+            <ul class="clean">
+              <li>PR #5 stays a design/documentation PR; no merge.</li>
+              <li>No production deployment, publishing, payments, or UPI.</li>
+              <li>No paid API fallback and no credential exposure.</li>
+              <li>Emergency stop and budget remain owner-only.</li>
+              <li>No agent may approve its own sensitive action.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="decisions">
+        <h2 id="decisions">Owner decisions required</h2>
+        <div class="decision-list">
+          <div><strong>01 · Acceptance</strong>Accept or reject the Phase A architecture and dependency map.</div>
+          <div><strong>02 · H1–H6</strong>Approve the remediation sequence and the M2 conversation slice.</div>
+          <div><strong>03 · Runtime</strong>Choose single-host SQLite with outbox, or PostgreSQL from day one.</div>
+          <div><strong>04 · Supply chain</strong>Choose npm or Bun; fix the critical cross-spawn advisory.</div>
+          <div><strong>05 · Authority</strong>Confirm durable owner-only stop and budget authority in Phase B.</div>
+          <div><strong>06 · PR #5</strong>Keep it unmerged as design/documentation; do not treat it as production approval.</div>
+        </div>
+      </section>
+
+      <footer>
+        <span>Phase A · audit-only · no runtime code changed</span>
+        <span>No merge · no deployment · no external publishing · no credentials used</span>
+      </footer>
+    </div>
+  </body>
+</html>

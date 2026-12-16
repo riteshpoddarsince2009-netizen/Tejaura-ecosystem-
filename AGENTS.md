@@ -106,8 +106,9 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
 - The Phase 2.5 core-first document set lives in `docs/tejaura-forge/core/`.
 - It is planning only. The six Phase 2.4 HIGH findings remain open until code and tests
   prove them.
-- The proposed first milestone is M1 — Phase 2.4 remediation and contract freeze. Do not
-  start M2 conversation persistence until M1 is explicitly approved.
+- M1 is Phase 2.4 remediation and contract freeze. M2 is the intelligence and
+  autonomous execution engine. The owner explicitly authorized M2 work; M1 still
+  awaits formal owner approval.
 - Current verified baseline (Phase 2.5A): `npx tsc --noEmit` passes; `npm test` = 130 tests,
   122 pass, 0 fail, 8 skipped when Docker is unavailable.
 - Preserve the existing `/api` owner API. New core domains use `/api/v1`; do not create
@@ -191,12 +192,44 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
 - Product Operations package commit: `6ece9a2` on `control-panel-prototype`. PR #5 is open
   and unmerged; pushing the branch updated it. Full browser suite: 91/91 pass.
 
+## M2 — Intelligence and Autonomous Execution Engine Notes
+
+- Report: `docs/M2_INTELLIGENCE_ENGINE_REPORT.md`.
+- API contracts: `docs/M2_API_CONTRACTS.md`.
+- Core files: `control-plane/missions/*`, `control-plane/context/*`,
+  `intelligence/providers/m2/*`, `control-plane/server/m2-routes.ts`.
+- The Mission Compiler is deterministic and host-controlled. It emits steps,
+  tools, permissions, dependencies, parallel groups, acceptance criteria,
+  approval checkpoints, priority, deadline, and a zero-cost budget.
+- Owner-supplied `workspace_files` (max 20, 200KB each) and an allowlisted
+  `test_command` are carried into the engineering delegation envelope. Paths must
+  be safe relative paths.
+- Mission plan budget is fixed: `max_cost_usd: 0`, `paid_api_allowed: false`.
+  Paid third-party AI APIs remain rejected at provider registration.
+- `GET /api/missions/:id/events/stream` is a real SSE stream of persisted mission
+  snapshots and events. It is not token streaming. It closes on terminal status.
+- The runtime is a server-side tick loop. It survives browser closure but not a
+  server process crash; missions, events and checkpoints persist and are
+  reconciled after restart.
+- Context retrieval is lexical scoring, not vector search. Research uses supplied
+  sources only. There is no autonomous web collection.
+- Recovery retries the same task within its retry limit. There is no automatic
+  reassignment to another agent; the owner can compile a corrected mission.
+- Priority and deadline are recorded in the plan and delegation envelope, but the
+  queue is dependency-first/FIFO and deadlines do not preempt running work.
+- Verification baseline: `npx tsc --noEmit` passes; `npm test` = 165 tests, 165
+  pass, 0 fail, 0 skipped with Docker available; `npm run build` passes.
+- Benchmark: `npm run bench:m2` (30 research missions) measured ~1.2ms average
+  compile, ~10 missions/second on the deterministic host path.
+- M2 adds no UI. The APIs and SSE contract are ready for future UI work.
+
 ## Continuous Operations Architecture Notes
 
 - New design package: `docs/tejaura-forge/continuous-operations/`. It is design-only and
   adds no runtime, migration, route, connector, publishing path, or self-improvement engine.
-- Core facts at `3c7c253`: `STAGE3_MIGRATIONS` contains versions 1–4 only. Migrations 5–10
-  are Phase 2.4 design only. H1–H6 remain open.
+- Core facts at `3c7c253`: `STAGE3_MIGRATIONS` contained versions 1–4 only. M1 now applies
+  migrations 5–7 (conversations/idempotency/approval versioning) and the working tree also
+  contains migration 8 (M2 mission engine). H1–H6 are implemented and awaiting owner review.
 - The delegation queue is manually triggered by `POST /api/stage46/queue/process`; it is not
   continuously scheduled. `server.ts` starts only the orchestrator worker loop in the API
   process.
@@ -234,3 +267,72 @@ Browser tests use Playwright and Chromium on `127.0.0.1:4173`; install the brows
 - `tests/e2e/forge.spec.ts` covers the five primary routes, project creation, project chat,
   Studio return, schedule category filtering, installed agents, mobile overflow, and axe
   WCAG 2.2 AA scans. Run `npm run build && npm run test:e2e:preview`.
+
+## Foundation Phase A Audit Notes
+
+- Phase A audit: `docs/tejaura-forge/foundation/PHASE_A_ARCHITECTURE_AND_DEPENDENCY_MAP.md`.
+- Phase A owner review page: `public/foundation-review/index.html`; screenshots in the same directory.
+- Audited baseline: `control-panel-prototype` at `bd35587`; PR #5 open/unmerged; GitHub API
+  remains `401 Bad credentials`, so PR state is not re-read live.
+- M1 verification: 161 unit/integration/API/Docker tests pass, 0 skipped (Docker daemon
+  available), typecheck and production build pass, and 107 Playwright tests pass. Docker
+  isolation tests were not skipped in this environment.
+- M1 migrations 5–7 add conversations/messages, idempotency keys/artifacts, and approval
+  subject/version metadata. Managed agents, models, projects, and workers carry a monotonic
+  `version`; approvals carry `subject_type`, `subject_id`, `decision_reason`, and `version`.
+- H1/H2/H6 conversation backend is implemented under `control-plane/conversations/` with
+  SQLite persistence and owner-scoped APIs. H3/H4/H5 versioning, idempotency, and persisted
+  SSE replay are implemented and covered by M1 tests.
+- Owner Conversations UI: `src/components/ConversationsView.tsx` (list/create/send/stream/stop,
+  pending-stream reattach), wired into `src/App.tsx`. Project, agent, model, and approval
+  mutations send `If-Match` version headers from the UI.
+- M1 tests: `control-plane/tests/m1-migrations.test.ts`,
+  `control-plane/tests/m1-conversations.test.ts`,
+  `control-plane/tests/m1-conversation-api.test.ts`,
+  `core/tests/m1-approval-versioning.test.ts`.
+- Existing runtime is partial: SQLite orchestrator, leases, retries, schedules, delegation
+  DAG, and watchdog exist; durable outbox, checkpoints, separate worker service, cross-process
+  resource leases, emergency stop, and budget authority do not.
+- `cross-spawn` was updated from 7.0.6 to 7.1.2 via `argon2 -> cross-env`. `npm audit` and
+  `npm audit --omit=dev` report 0 vulnerabilities. `package-lock.json` is the authoritative
+  lockfile (CI, README, and scripts use npm); the stale `bun.lock` was removed in M1.
+- Phase B entry requires owner acceptance of the Phase A map, H1–H6 sequencing, runtime
+  topology, package manager, and stop/budget scope. Do not start Phase B code before that.
+
+## M2 Intelligence & Autonomous Execution Notes
+
+- Mission subsystem: `control-plane/missions/` (`mission-types`, `mission-store`,
+  `sqlite-mission-store`, `mission-compiler`, `ceo-orchestrator`, `mission-runtime`).
+  Context subsystem: `control-plane/context/`. Provider intelligence:
+  `intelligence/providers/m2/`.
+- The owner supplies WHAT. `MissionCompiler` deterministically derives mission type,
+  capabilities, dependencies, parallel groups, selected tools, permissions, approval
+  checkpoints, context snapshot, clarification questions, delegation requests, and an
+  optional recurring schedule. Ambiguous or sub-20-character instructions return
+  `needs_clarification`; corrections create a linked child mission.
+- Execution is owner-started through `POST /api/missions/:id/start` or schedule
+  auto-start. `MissionRuntime` runs the delegation queue, reconciles active missions,
+  and triggers due schedules. Pause/resume stops and restarts the existing orchestrator
+  worker loop. Mission state is durable in SQLite migration 8.
+- Mission APIs: compile, trigger (event idempotency), list/detail/events/metrics,
+  start/correct/cancel, schedules and toggle, plus `/api/runtime/{status,pause,resume,tick}`.
+  Context APIs support owner writes, validated updates, project-scoped retrieval, and
+  reject secret-like content. Tool and provider APIs expose tool verification and
+  owner-controlled provider registration, health, verification, routing, and invocation.
+- Context is project-isolated. Non-owner writes require an explicit `project_id`;
+  restricted context is owner-only; secret-like content is rejected on create and update.
+  Context retrieval excludes restricted entries unless the caller is the authenticated
+  owner and explicitly requests them.
+- Provider selection is local-first. Paid third-party API hosts are rejected. External
+  providers must be owner-registered, pass health/capability verification, and remote
+  invocation requires an approved policy decision. Local failures fall back to other
+  eligible local models, then expose an approval-gated external option instead of using
+  a paid fallback. Model output remains untrusted data.
+- The runtime is an in-process interval in the API server. It is not a durable external
+  worker: if the host stops, ticks stop. Multiple worker processes need a durable lease
+  design before deployment.
+- M2 regression tests: `control-plane/tests/m2-mission-engine.test.ts`,
+  `control-plane/tests/m2-mission-api.test.ts`, and
+  `intelligence/tests/m2-provider-intelligence.test.ts`. Current full suite: 161 tests,
+  161 pass, 0 fail, 0 skipped. M2 code remains pre-existing working-tree work and is not
+  authorized by M1 completion.

@@ -67,7 +67,16 @@ export class ModelRouter {
     const rejected: RejectedCandidate[] = [];
     const eligible: ScoredCandidate[] = [];
 
+    const excluded = new Set(request.excluded_model_ids ?? []);
     for (const model of models) {
+      if (excluded.has(model.model_id)) {
+        rejected.push({
+          model_id: model.model_id,
+          code: 'MODEL_EXCLUDED',
+          reason: 'Model was excluded after a prior fallback failure.',
+        });
+        continue;
+      }
       if (!model.enabled) {
         rejected.push({
           model_id: model.model_id,

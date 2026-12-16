@@ -343,29 +343,32 @@ sequenceDiagram
   O->>UI: Send message
   UI->>API: POST /api/v1/conversations/:id/messages
   API->>API: Authenticate session + CSRF + body limits
-  API->>C: Append user message (idempotency key)
+  API->>C: Append user message + pending assistant + generation job (idempotency key)
   C->>P: Preflight model:invoke_local
   P-->>C: allow or deny
   C-->>API: message_id + stream_url
   API-->>UI: 202 accepted
-  UI->>API: GET /api/v1/messages/:id/stream (SSE)
-  API->>R: Route to enabled verified local model
+  API->>R: Start committed generation job (not the GET stream)
+  UI->>API: GET /api/v1/messages/:id/stream (SSE, attach/replay only)
   R->>M: Infer with bounded prompt
   M-->>R: Untrusted output
   R-->>API: delta events
   API-->>UI: message.delta / message.citation / message.done
   R->>A: audit model.routed + message.completed
-  C->>C: Persist final assistant message
+  C->>C: Conditional terminal update to pending/streaming assistant row
 ```
 
 Critical ordering:
 
 1. Authenticate and authorize before parsing a model request.
-2. Persist the user message before streaming, with an idempotency key.
+2. Persist the user message, pending assistant placeholder, and generation job in one
+   transaction before returning the stream URL.
 3. Run policy preflight before the model call.
-4. Persist the assistant message only after a terminal event.
-5. Audit the routing decision and the terminal outcome.
-6. If audit write fails, the terminal state must not claim success.
+4. The `GET` stream only attaches or replays. It never starts generation.
+5. A terminal transition is conditional on `status IN ('pending','streaming')`, so exactly
+   one worker can finalize the assistant row.
+6. Audit the routing decision and the terminal outcome.
+7. If audit write fails, the terminal state must not claim success.
 
 ### 6.2 Approval decision to execution
 
@@ -489,10 +492,12 @@ The prototype shows attachment chips but does not upload. Integration must:
 - `ModelRouter` filters disabled/unverified/unavailable models and routes to an eligible local
   model. It explicitly sets `paid_api_fallback_used: false`.
 - `RuntimeManager` talks to trusted local endpoints.
-- `AirLlmModelWorker` is a direct worker client used by the delegation engine when
+- `AirLlmModelWorker` is a direct worker client. The delegation engine contains an unused
+  `tryModelJson` helper that would use `definition.preferred_model_ids[0]` when
   `input.use_model === true`.
-- The delegation engine calls `definition.preferred_model_ids[0]` and does not use
-  `backup_model_ids`.
+- The deterministic delegation handlers do not call `tryModelJson`; they do not currently
+  route reasoning through `preferred_model_ids[0]` and do not use `backup_model_ids`.
+- The chat orchestrator must use `ModelRouter`, not this helper.
 
 ### 8.2 Integration gap
 

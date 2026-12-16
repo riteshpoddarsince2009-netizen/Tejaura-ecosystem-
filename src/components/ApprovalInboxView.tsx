@@ -44,7 +44,13 @@ export function ApprovalInboxView({
     setBusyId(approvalId);
     setError(null);
     try {
-      await controlPlaneApi.decideApproval(approvalId, decision, reason);
+      const approval = approvals.find((entry) => entry.id === approvalId);
+      await controlPlaneApi.decideApproval(
+        approvalId,
+        decision,
+        reason,
+        approval?.version,
+      );
       setConfirming(null);
       await onRefresh();
     } catch (err) {
@@ -273,6 +279,11 @@ export function ApprovalInboxView({
                       <div className="text-xs text-slate-400">
                         {item.reason}
                       </div>
+                      {item.decision_reason && item.decision_reason !== item.reason && (
+                        <div className="text-xs text-slate-300">
+                          Decision: {item.decision_reason}
+                        </div>
+                      )}
                       <div className="text-xs text-slate-500 font-mono tabular-nums">
                         Reviewed by {item.reviewed_by ?? 'n/a'} · {formatTimestamp(item.reviewed_at)}
                         {item.consumed_at ? ` · Consumed ${formatTimestamp(item.consumed_at)}` : ''}

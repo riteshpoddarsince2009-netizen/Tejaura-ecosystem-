@@ -229,6 +229,7 @@ export interface ManagedAgentRecord {
   created_at: string;
   updated_at: string;
   schema_version: string;
+  version: number;
 }
 
 export type ManagedModelSource =
@@ -288,6 +289,7 @@ export interface ManagedModelRecord {
   last_error: string | null;
   created_at: string;
   updated_at: string;
+  version: number;
 }
 
 export type ManagedWorkerHealthStatus =
@@ -315,6 +317,7 @@ export interface ManagedWorkerRecord {
   last_error: string | null;
   created_at: string;
   updated_at: string;
+  version: number;
 }
 
 export type ManagedProjectType =
@@ -371,6 +374,7 @@ export interface ManagedProjectRecord {
   created_by: string;
   created_at: string;
   updated_at: string;
+  version: number;
 }
 
 export interface SystemConfigEntry {
@@ -389,6 +393,130 @@ export interface SystemBackupRecord {
   created_by: string;
   created_at: string;
   restored_at: string | null;
+}
+
+export type ConversationStatus = 'active' | 'archived';
+export type ConversationMessageRole = 'user' | 'assistant' | 'system' | 'tool';
+export type ConversationMessageStatus =
+  | 'pending'
+  | 'sent'
+  | 'streaming'
+  | 'complete'
+  | 'failed'
+  | 'stopped';
+export type ConversationGenerationStatus =
+  | 'queued'
+  | 'running'
+  | 'complete'
+  | 'failed'
+  | 'stopped';
+
+export interface ConversationRecord {
+  conversation_id: string;
+  owner_id: string;
+  title: string;
+  project_id: string | null;
+  agent_id: string | null;
+  status: ConversationStatus;
+  deleted_at: string | null;
+  version: number;
+  created_at: string;
+  updated_at: string;
+  last_message_at: string | null;
+  message_count: number;
+}
+
+export interface ConversationMessageRecord {
+  message_id: string;
+  conversation_id: string;
+  owner_id: string;
+  role: ConversationMessageRole;
+  content: string;
+  status: ConversationMessageStatus;
+  model_id: string | null;
+  runtime_type: string | null;
+  fallback_used: boolean;
+  error_code: string | null;
+  error_message: string | null;
+  error_retryable: boolean | null;
+  client_message_id: string | null;
+  version: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MessageCitationRecord {
+  citation_id: string;
+  message_id: string;
+  source_id: string;
+  title: string;
+  url: string | null;
+  retrieved_at: string | null;
+  created_at: string;
+}
+
+export type MessageActionRefKind =
+  | 'approval'
+  | 'task'
+  | 'project'
+  | 'mission_draft'
+  | 'delegation_task';
+
+export interface MessageActionRefRecord {
+  action_ref_id: string;
+  message_id: string;
+  kind: MessageActionRefKind;
+  ref_id: string;
+  created_at: string;
+}
+
+export interface ConversationGenerationJobRecord {
+  job_id: string;
+  message_id: string;
+  conversation_id: string;
+  owner_id: string;
+  status: ConversationGenerationStatus;
+  model_id: string | null;
+  runtime_type: string | null;
+  error_code: string | null;
+  error_message: string | null;
+  error_retryable: boolean | null;
+  cancel_requested: boolean;
+  started_at: string | null;
+  finished_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MessageStreamEventRecord {
+  event_id: number;
+  message_id: string;
+  event_type: string;
+  data: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface ApiIdempotencyRecord {
+  key_hash: string;
+  owner_id: string;
+  route: string;
+  request_hash: string;
+  response_status: number;
+  response_json: string;
+  created_at: string;
+  expires_at: string;
+}
+
+export interface CreateMessageExchangeInput {
+  userMessage: ConversationMessageRecord;
+  assistantMessage: ConversationMessageRecord;
+  job: ConversationGenerationJobRecord;
+  streamEvent?: {
+    message_id: string;
+    event_type: string;
+    data: Record<string, unknown>;
+    created_at: string;
+  };
 }
 
 export interface DatabaseHealthStats {
@@ -410,6 +538,8 @@ export interface DatabaseHealthStats {
     managed_workers: number;
     managed_projects: number;
     system_backups: number;
+    conversations: number;
+    messages: number;
   };
 }
 

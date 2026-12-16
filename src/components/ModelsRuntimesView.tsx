@@ -165,7 +165,8 @@ export function ModelsRuntimesView({
     setActionError(null);
     setActionNotice(null);
     try {
-      const res = await controlPlaneApi.verifyModelInstall(id);
+      const current = models.find((model) => model.model_id === id);
+      const res = await controlPlaneApi.verifyModelInstall(id, current?.version);
       setActionNotice(
         res.model.verified_on_disk
           ? `Model "${res.model.model_id}" verified on disk.`
@@ -184,7 +185,7 @@ export function ModelsRuntimesView({
     setActionError(null);
     setActionNotice(null);
     try {
-      await controlPlaneApi.toggleModel(model.model_id, !model.enabled);
+      await controlPlaneApi.toggleModel(model.model_id, !model.enabled, model.version);
       setActionNotice(
         `Model "${model.model_id}" ${!model.enabled ? 'enabled' : 'disabled'}.`,
       );
@@ -201,7 +202,8 @@ export function ModelsRuntimesView({
     setActionError(null);
     setActionNotice(null);
     try {
-      await controlPlaneApi.setModelRole(id, role);
+      const current = models.find((model) => model.model_id === id);
+      await controlPlaneApi.setModelRole(id, role, current?.version);
       setActionNotice(`Assigned "${id}" as ${role} model.`);
       await refreshParent();
     } catch (err) {
@@ -216,7 +218,8 @@ export function ModelsRuntimesView({
     setActionError(null);
     setActionNotice(null);
     try {
-      await controlPlaneApi.deleteModel(id);
+      const current = models.find((model) => model.model_id === id);
+      await controlPlaneApi.deleteModel(id, current?.version);
       setActionNotice(`Removed model "${id}".`);
       await refreshParent();
     } catch (err) {

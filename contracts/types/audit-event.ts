@@ -13,6 +13,10 @@ export type AuditResourceType =
   | 'model'
   | 'configuration'
   | 'governance'
+  | 'conversation'
+  | 'mission'
+  | 'context'
+  | 'provider'
   | 'system';
 
 export type AuditOutcome =

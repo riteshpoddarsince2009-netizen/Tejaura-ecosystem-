@@ -17,6 +17,7 @@ export interface RoutingRequest {
   max_ram_mb?: number;
   max_vram_mb?: number;
   allow_queue?: boolean;
+  excluded_model_ids?: string[];
 }
 
 export interface RejectedCandidate {

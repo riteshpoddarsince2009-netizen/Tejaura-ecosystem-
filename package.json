@@ -18,7 +18,8 @@
     "test:e2e": "playwright test",
     "test:e2e:preview": "PLAYWRIGHT_PREVIEW=1 playwright test",
     "test:e2e:report": "playwright show-report",
-    "test:qa": "npm run lint && npm test && npm run build && npm run test:e2e:preview"
+    "test:qa": "npm run lint && npm test && npm run build && npm run test:e2e:preview",
+    "bench:m2": "tsx scripts/m2-benchmark.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

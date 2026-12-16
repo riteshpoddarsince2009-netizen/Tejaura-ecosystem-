@@ -58,3 +58,9 @@ export type {
 } from './delegation-types.ts';
 
 export { DELEGATION_TASK_STATUSES } from './delegation-types.ts';
+
+export { ToolSelector } from './tool-selector.ts';
+export type {
+  ToolSelectionRequest,
+  ToolVerification,
+} from './tool-selector.ts';

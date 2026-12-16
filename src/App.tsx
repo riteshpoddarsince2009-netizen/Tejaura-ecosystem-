@@ -9,6 +9,7 @@ import {
   FolderGit2,
   ListTodo,
   Lock,
+  MessageSquare,
   Network,
   LogOut,
   ServerCog,
@@ -20,6 +21,7 @@ import { AgentsManagementView } from './components/AgentsManagementView.tsx';
 import { AIWorkforceView } from './components/AIWorkforceView.tsx';
 import { ApprovalInboxView } from './components/ApprovalInboxView.tsx';
 import { AuditCenterView } from './components/AuditCenterView.tsx';
+import { ConversationsView } from './components/ConversationsView.tsx';
 import { AuthScreen } from './components/AuthScreen.tsx';
 import { ModelsRuntimesView } from './components/ModelsRuntimesView.tsx';
 import { OverviewView } from './components/OverviewView.tsx';
@@ -46,6 +48,7 @@ type ViewTab =
   | 'overview'
   | 'tasks'
   | 'approvals'
+  | 'conversations'
   | 'schedules'
   | 'agents'
   | 'workforce'
@@ -65,6 +68,7 @@ const NAV_ITEMS: Array<{
   { id: 'overview', label: 'Overview', mobileLabel: 'Overview', icon: Activity },
   { id: 'tasks', label: 'Task Center', mobileLabel: 'Tasks', icon: ListTodo },
   { id: 'approvals', label: 'Approval Inbox', mobileLabel: 'Approvals', icon: CheckSquare },
+  { id: 'conversations', label: 'Conversations', mobileLabel: 'Chat', icon: MessageSquare },
   { id: 'schedules', label: 'Schedules', mobileLabel: 'Schedules', icon: CalendarClock },
   { id: 'agents', label: 'Agents', mobileLabel: 'Agents', icon: Bot },
   { id: 'workforce', label: 'AI Workforce', mobileLabel: 'Workforce', icon: Network },
@@ -562,6 +566,8 @@ export default function App() {
               }}
             />
           )}
+
+          {activeTab === 'conversations' && <ConversationsView />}
 
           {activeTab === 'schedules' && (
             <SchedulesView
